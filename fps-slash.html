@@ -30,13 +30,12 @@ window.__ASSETS = {"bg_cellblock":{"w":960,"h":540,"uri":"data:image/webp;base64
 
 'use strict';
 // ============================================================
-// 《近距離處決：血濺第七棟》FULL EDITION — Assets, Audio & Data
+// 《近距離處決：血濺第七棟》V2 — Assets, Skeletal Rigs, Audio & Data
 // ============================================================
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => v < a ? a : (v > b ? b : v);
 const lerp = (a, b, t) => a + (b - a) * t;
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
-const irnd = (a, b) => Math.floor(rnd(a, b + 1));
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 
 // ---------- Embedded WebP Asset Loader ----------
@@ -54,28 +53,89 @@ function loadAssets(onDone) {
     const im = new Image();
     im.onload = () => {
       ASSETS_LOADED++;
-      if (ASSETS_LOADED >= ASSETS_TOTAL) {
-        ASSETS_READY = true;
-        if (onDone) onDone();
-      }
+      if (ASSETS_LOADED >= ASSETS_TOTAL) { ASSETS_READY = true; if (onDone) onDone(); }
     };
     im.onerror = () => {
       ASSETS_LOADED++;
-      if (ASSETS_LOADED >= ASSETS_TOTAL) {
-        ASSETS_READY = true;
-        if (onDone) onDone();
-      }
+      if (ASSETS_LOADED >= ASSETS_TOTAL) { ASSETS_READY = true; if (onDone) onDone(); }
     };
     im.src = manifest[k].uri;
     IMG[k] = im;
   }
 }
 
+// ---------- Pixel-Measured Skeletal Part Rigs (Normalized UV [0..1]) ----------
+// Each sprite is split into 8 overlapping articulated parts:
+// head, torso, lArm, rArm, lThigh, lShin, rThigh, rShin
+const RIGS = {
+  e_inmate: {
+    head:   { u0: 0.31, v0: 0.00, u1: 0.68, v1: 0.21, px: 0.49, py: 0.18 },
+    torso:  { u0: 0.26, v0: 0.15, u1: 0.73, v1: 0.56, px: 0.49, py: 0.50 },
+    lArm:   { u0: 0.00, v0: 0.15, u1: 0.31, v1: 0.63, px: 0.28, py: 0.21 },
+    rArm:   { u0: 0.68, v0: 0.15, u1: 1.00, v1: 0.63, px: 0.71, py: 0.21 },
+    lThigh: { u0: 0.18, v0: 0.49, u1: 0.51, v1: 0.76, px: 0.38, py: 0.52 },
+    lShin:  { u0: 0.16, v0: 0.71, u1: 0.50, v1: 1.00, px: 0.35, py: 0.74 },
+    rThigh: { u0: 0.48, v0: 0.49, u1: 0.78, v1: 0.76, px: 0.59, py: 0.52 },
+    rShin:  { u0: 0.49, v0: 0.71, u1: 0.80, v1: 1.00, px: 0.60, py: 0.74 }
+  },
+  e_thrower: {
+    head:   { u0: 0.41, v0: 0.10, u1: 0.69, v1: 0.27, px: 0.55, py: 0.25 },
+    torso:  { u0: 0.35, v0: 0.23, u1: 0.73, v1: 0.56, px: 0.54, py: 0.51 },
+    lArm:   { u0: 0.00, v0: 0.00, u1: 0.41, v1: 0.43, px: 0.38, py: 0.28 },
+    rArm:   { u0: 0.67, v0: 0.23, u1: 1.00, v1: 0.51, px: 0.70, py: 0.29 },
+    lThigh: { u0: 0.24, v0: 0.50, u1: 0.55, v1: 0.76, px: 0.44, py: 0.53 },
+    lShin:  { u0: 0.18, v0: 0.71, u1: 0.52, v1: 1.00, px: 0.38, py: 0.74 },
+    rThigh: { u0: 0.51, v0: 0.50, u1: 0.84, v1: 0.76, px: 0.63, py: 0.53 },
+    rShin:  { u0: 0.54, v0: 0.71, u1: 0.90, v1: 1.00, px: 0.68, py: 0.74 }
+  },
+  e_maniac: {
+    head:   { u0: 0.38, v0: 0.06, u1: 0.68, v1: 0.26, px: 0.53, py: 0.23 },
+    torso:  { u0: 0.27, v0: 0.20, u1: 0.78, v1: 0.62, px: 0.53, py: 0.55 },
+    lArm:   { u0: 0.00, v0: 0.00, u1: 0.35, v1: 0.45, px: 0.32, py: 0.26 },
+    rArm:   { u0: 0.72, v0: 0.21, u1: 1.00, v1: 0.65, px: 0.75, py: 0.28 },
+    lThigh: { u0: 0.22, v0: 0.55, u1: 0.54, v1: 0.80, px: 0.40, py: 0.57 },
+    lShin:  { u0: 0.20, v0: 0.75, u1: 0.53, v1: 1.00, px: 0.38, py: 0.78 },
+    rThigh: { u0: 0.51, v0: 0.55, u1: 0.80, v1: 0.80, px: 0.63, py: 0.57 },
+    rShin:  { u0: 0.51, v0: 0.75, u1: 0.80, v1: 1.00, px: 0.63, py: 0.78 }
+  },
+  e_guard: {
+    head:   { u0: 0.34, v0: 0.00, u1: 0.68, v1: 0.20, px: 0.51, py: 0.17 },
+    torso:  { u0: 0.25, v0: 0.15, u1: 0.76, v1: 0.55, px: 0.51, py: 0.50 },
+    lArm:   { u0: 0.00, v0: 0.15, u1: 0.31, v1: 0.87, px: 0.28, py: 0.22 },
+    rArm:   { u0: 0.71, v0: 0.15, u1: 1.00, v1: 0.61, px: 0.74, py: 0.22 },
+    lThigh: { u0: 0.26, v0: 0.49, u1: 0.53, v1: 0.75, px: 0.41, py: 0.52 },
+    lShin:  { u0: 0.24, v0: 0.70, u1: 0.52, v1: 1.00, px: 0.40, py: 0.73 },
+    rThigh: { u0: 0.49, v0: 0.49, u1: 0.76, v1: 0.75, px: 0.59, py: 0.52 },
+    rShin:  { u0: 0.49, v0: 0.70, u1: 0.76, v1: 1.00, px: 0.60, py: 0.73 }
+  },
+  e_warden: {
+    head:   { u0: 0.42, v0: 0.00, u1: 0.66, v1: 0.19, px: 0.54, py: 0.16 },
+    torso:  { u0: 0.32, v0: 0.13, u1: 0.81, v1: 0.57, px: 0.57, py: 0.51 },
+    lArm:   { u0: 0.00, v0: 0.13, u1: 0.39, v1: 0.99, px: 0.36, py: 0.21 },
+    rArm:   { u0: 0.75, v0: 0.13, u1: 1.00, v1: 0.66, px: 0.79, py: 0.22 },
+    lThigh: { u0: 0.24, v0: 0.51, u1: 0.59, v1: 0.77, px: 0.45, py: 0.54 },
+    lShin:  { u0: 0.22, v0: 0.72, u1: 0.58, v1: 1.00, px: 0.42, py: 0.75 },
+    rThigh: { u0: 0.56, v0: 0.51, u1: 0.92, v1: 0.77, px: 0.69, py: 0.54 },
+    rShin:  { u0: 0.56, v0: 0.72, u1: 0.94, v1: 1.00, px: 0.71, py: 0.75 }
+  }
+};
+RIGS.e_doctor = RIGS.e_maniac;
+
+// Distinct gait profiles per enemy type
+const GAITS = {
+  shamble: { freq: 5.4, lift: 0.125, strideScale: 0.14, armSwing: 0.24, hipRoll: 0.09, weightX: 0.08, headLoll: 0.13, limpAsym: 0.32, stomp: 0 },
+  dart:    { freq: 7.4, lift: 0.145, strideScale: 0.16, armSwing: 0.30, hipRoll: 0.07, weightX: 0.07, headLoll: 0.06, limpAsym: 0.0,  stomp: 0 },
+  charge:  { freq: 8.2, lift: 0.165, strideScale: 0.19, armSwing: 0.36, hipRoll: 0.10, weightX: 0.09, headLoll: 0.08, limpAsym: 0.0,  stomp: 0.2 },
+  march:   { freq: 4.8, lift: 0.115, strideScale: 0.13, armSwing: 0.16, hipRoll: 0.05, weightX: 0.06, headLoll: 0.03, limpAsym: 0.0,  stomp: 0.35 },
+  heavy:   { freq: 3.9, lift: 0.135, strideScale: 0.16, armSwing: 0.20, hipRoll: 0.08, weightX: 0.09, headLoll: 0.05, limpAsym: 0.0,  stomp: 0.85 },
+  crawl:   { freq: 6.0, lift: 0.05,  strideScale: 0.18, armSwing: 0.42, hipRoll: 0.12, weightX: 0.10, headLoll: 0.10, limpAsym: 0.0,  stomp: 0 }
+};
+
 // ---------- Procedural Web Audio Engine ----------
 const AU = (() => {
   let ctx = null, master = null, noiseBuf = null;
-  let muted = false, unlocked = false;
-  let sawOsc = null, sawSub = null, sawNoise = null, sawGain = null, sawFilter = null, sawOn = false;
+  let muted = false;
+  let sawOsc = null, sawSub = null, sawGain = null, sawFilter = null, sawOn = false;
 
   function init() {
     if (ctx) {
@@ -87,20 +147,18 @@ const AU = (() => {
     try {
       ctx = new AC();
       master = ctx.createGain();
-      master.gain.value = muted ? 0 : 0.72;
+      master.gain.value = muted ? 0 : 0.75;
       master.connect(ctx.destination);
-      // 2s white noise buffer
       const len = ctx.sampleRate * 2;
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-      unlocked = true;
     } catch (e) {}
   }
 
   function setMuted(m) {
     muted = !!m;
-    if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.72, ctx.currentTime, 0.02);
+    if (master && ctx) master.gain.setTargetAtTime(muted ? 0 : 0.75, ctx.currentTime, 0.02);
   }
   function isMuted() { return muted; }
 
@@ -134,88 +192,44 @@ const AU = (() => {
     o.start(t); o.stop(t + dur + 0.02);
   }
 
-  function whoosh() {
-    init();
-    noise(0.14, 1500, 1.8, 0.24, 'bandpass');
-    tone(420, 130, 0.11, 0.08, 'triangle');
-  }
-
+  function whoosh() { init(); noise(0.14, 1500, 1.8, 0.24, 'bandpass'); tone(420, 130, 0.11, 0.08, 'triangle'); }
   function slash(heavy, crit) {
     init();
-    // wet meat cleave + low thud
-    noise(heavy ? 0.26 : 0.18, crit ? 950 : 720, 1.2, heavy ? 0.48 : 0.36, 'bandpass');
-    noise(0.12, 2600, 2.2, 0.22, 'highpass', 0.02);
-    tone(heavy ? 160 : 190, 42, heavy ? 0.22 : 0.14, heavy ? 0.42 : 0.28, 'sine');
+    noise(heavy ? 0.26 : 0.18, crit ? 950 : 720, 1.2, heavy ? 0.50 : 0.38, 'bandpass');
+    noise(0.12, 2600, 2.2, 0.24, 'highpass', 0.02);
+    tone(heavy ? 165 : 190, 40, heavy ? 0.22 : 0.14, heavy ? 0.44 : 0.30, 'sine');
     if (crit) boneSnap(0.03);
   }
-
-  function boneSnap(delay = 0) {
+  function boneSnap(delay = 0) { init(); noise(0.07, 2200, 3.0, 0.46, 'bandpass', delay); tone(680, 140, 0.06, 0.28, 'square', delay); }
+  function artery() { init(); noise(0.28, 3200, 1.5, 0.15, 'highpass'); }
+  function shotgun(hitFlesh) {
     init();
-    noise(0.07, 2200, 3.0, 0.45, 'bandpass', delay);
-    tone(680, 140, 0.06, 0.28, 'square', delay);
+    tone(145, 26, 0.38, 0.78, 'sine');
+    noise(0.44, 420, 0.7, 0.78, 'lowpass');
+    noise(0.24, 1900, 0.9, 0.44, 'bandpass');
+    if (hitFlesh) {
+      // Wet heavy flesh impact slap right behind the boom!
+      noise(0.18, 640, 1.1, 0.48, 'bandpass', 0.04);
+      boneSnap(0.05);
+    }
+    noise(0.05, 3100, 4.0, 0.18, 'bandpass', 0.30);
+    noise(0.06, 2400, 3.5, 0.20, 'bandpass', 0.40);
   }
-
-  function artery() {
-    init();
-    noise(0.28, 3200, 1.5, 0.14, 'highpass');
-  }
-
-  function shotgun() {
-    init();
-    // thunderous blast + sub punch + shell rack
-    tone(140, 28, 0.36, 0.72, 'sine');
-    noise(0.42, 420, 0.7, 0.75, 'lowpass');
-    noise(0.22, 1800, 0.9, 0.42, 'bandpass');
-    // metallic pump/break clack
-    noise(0.05, 3100, 4.0, 0.18, 'bandpass', 0.28);
-    noise(0.06, 2400, 3.5, 0.20, 'bandpass', 0.38);
-  }
-
+  function ricochet() { init(); tone(2200, 620, 0.14, 0.16, 'triangle'); noise(0.09, 2800, 2.4, 0.18, 'bandpass'); }
   function shieldHit(broke) {
     init();
-    tone(broke ? 520 : 340, broke ? 95 : 140, broke ? 0.28 : 0.12, 0.36, 'sawtooth');
-    noise(broke ? 0.32 : 0.10, broke ? 2800 : 1900, 2.0, broke ? 0.48 : 0.26, 'bandpass');
+    tone(broke ? 520 : 340, broke ? 95 : 140, broke ? 0.28 : 0.12, 0.38, 'sawtooth');
+    noise(broke ? 0.32 : 0.10, broke ? 2800 : 1900, 2.0, broke ? 0.50 : 0.28, 'bandpass');
   }
+  function deflect() { init(); tone(1950, 880, 0.18, 0.28, 'triangle'); noise(0.08, 4200, 4.5, 0.22, 'highpass'); }
+  function hurt() { init(); tone(120, 36, 0.30, 0.55, 'sawtooth'); noise(0.24, 520, 1.0, 0.45, 'lowpass'); }
+  function slowmo() { init(); tone(150, 34, 0.45, 0.5, 'sine'); noise(0.35, 320, 0.8, 0.22, 'lowpass'); }
+  function wipe() { init(); noise(0.24, 1400, 1.6, 0.24, 'bandpass'); tone(240, 520, 0.18, 0.09, 'sine'); }
+  function paBeep() { init(); tone(880, 875, 0.11, 0.12, 'square'); tone(660, 655, 0.14, 0.10, 'square', 0.12); }
+  function growl() { init(); tone(rnd(85, 130), rnd(45, 70), 0.32, 0.20, 'sawtooth'); noise(0.25, 420, 2.2, 0.14, 'bandpass'); }
+  function stomp(vol = 0.2) { init(); tone(72, 28, 0.14, vol, 'sine'); noise(0.08, 180, 1.2, vol * 0.6, 'lowpass'); }
 
-  function deflect() {
-    init();
-    tone(1950, 880, 0.18, 0.28, 'triangle');
-    tone(2640, 1420, 0.14, 0.18, 'sine', 0.01);
-    noise(0.08, 4200, 4.5, 0.22, 'highpass');
-  }
-
-  function hurt() {
-    init();
-    tone(120, 36, 0.30, 0.55, 'sawtooth');
-    noise(0.24, 520, 1.0, 0.45, 'lowpass');
-  }
-
-  function slowmo() {
-    init();
-    tone(150, 34, 0.45, 0.5, 'sine');
-    noise(0.35, 320, 0.8, 0.22, 'lowpass');
-  }
-
-  function wipe() {
-    init();
-    noise(0.24, 1400, 1.6, 0.24, 'bandpass');
-    tone(240, 520, 0.18, 0.09, 'sine');
-  }
-
-  function paBeep() {
-    init();
-    tone(880, 875, 0.11, 0.12, 'square');
-    tone(660, 655, 0.14, 0.10, 'square', 0.12);
-    noise(0.22, 1600, 3.0, 0.08, 'bandpass', 0.02);
-  }
-
-  function growl() {
-    init();
-    tone(rnd(85, 130), rnd(45, 70), 0.32, 0.20, 'sawtooth');
-    noise(0.25, 420, 2.2, 0.14, 'bandpass');
-  }
-
-  function sawUpdate(active, grinding, armorHit) {
+  function sawUpdate(active, grinding, armorHit, depth = 0) {
     if (!ctx || muted) {
       if (sawGain && ctx) sawGain.gain.setTargetAtTime(0, ctx.currentTime, 0.03);
       return;
@@ -231,134 +245,88 @@ const AU = (() => {
       sawFilter = ctx.createBiquadFilter();
       sawFilter.type = 'bandpass';
       sawFilter.frequency.value = 520;
-      sawFilter.Q.value = 1.4;
+      sawFilter.Q.value = 1.6;
       sawGain = ctx.createGain();
       sawGain.gain.value = 0.001;
-      sawOsc.connect(sawFilter);
-      sawSub.connect(sawFilter);
-      sawFilter.connect(sawGain);
-      sawGain.connect(master);
+      sawOsc.connect(sawFilter); sawSub.connect(sawFilter);
+      sawFilter.connect(sawGain); sawGain.connect(master);
       sawOsc.start(); sawSub.start();
     }
     if (sawOn && sawGain) {
       const t = ctx.currentTime;
       if (!active) {
         sawGain.gain.setTargetAtTime(0.0001, t, 0.04);
-        sawOsc.frequency.setTargetAtTime(55, t, 0.06);
+        sawOsc.frequency.setTargetAtTime(52, t, 0.06);
       } else {
-        const targetFreq = armorHit ? 168 : (grinding ? 132 : 98);
-        sawOsc.frequency.setTargetAtTime(targetFreq + rnd(-8, 8), t, 0.03);
-        sawSub.frequency.setTargetAtTime(targetFreq * 0.5, t, 0.03);
-        sawFilter.frequency.setTargetAtTime(armorHit ? 2200 : (grinding ? 1150 : 620), t, 0.03);
-        sawGain.gain.setTargetAtTime(grinding ? 0.30 : 0.18, t, 0.03);
-        if (grinding && Math.random() < 0.38) {
-          noise(0.07, armorHit ? 3400 : 1200, 1.8, armorHit ? 0.24 : 0.16, 'bandpass');
+        // Pitch rises as chainsaw bites deeper into flesh, spikes sharply on metal/armor!
+        const targetFreq = armorHit ? 195 : (grinding ? (108 + depth * 58) : 92);
+        sawOsc.frequency.setTargetAtTime(targetFreq + rnd(-9, 9), t, 0.025);
+        sawSub.frequency.setTargetAtTime(targetFreq * 0.5, t, 0.025);
+        sawFilter.frequency.setTargetAtTime(armorHit ? 2600 : (grinding ? (860 + depth * 680) : 560), t, 0.025);
+        sawGain.gain.setTargetAtTime(grinding ? 0.34 : 0.17, t, 0.025);
+        if (grinding && Math.random() < 0.48) {
+          noise(0.08, armorHit ? 3800 : 920, 1.6, armorHit ? 0.28 : 0.24, 'bandpass');
         }
       }
     }
   }
 
-  return { init, setMuted, isMuted, whoosh, slash, boneSnap, artery, shotgun, shieldHit, deflect, hurt, slowmo, wipe, paBeep, growl, sawUpdate };
+  return { init, setMuted, isMuted, whoosh, slash, boneSnap, artery, shotgun, ricochet, shieldHit, deflect, hurt, slowmo, wipe, paBeep, growl, stomp, sawUpdate };
 })();
 
 // ---------- Game Data: Sectors, Enemies, Upgrades, Dark Humor ----------
 const SECTORS = [
   {
-    id: 0,
-    name: '第一區・牢房長廊',
-    sub: '第七監區 B2 — 鐵柵與血水',
-    bg: 'bg_cellblock',
-    tint: 'rgba(18, 32, 40, 0.18)',
-    lightCol: 'rgba(180, 225, 255, 0.16)',
-    fogCol: 'rgba(12, 18, 22, 0.42)',
+    id: 0, name: '第一區・牢房長廊', sub: '第七監區 B2 — 鐵柵與血水', bg: 'bg_cellblock',
+    tint: 'rgba(18, 32, 40, 0.18)', lightCol: 'rgba(180, 225, 255, 0.16)',
     paIntro: '廣播：第七監區封鎖失效，請受刑人自動排隊接受截肢。',
     waves: [
-      { spawns: [{ type: 'inmate', d: 0.4, lane: 0 }, { type: 'inmate', d: 2.2, lane: -0.55 }, { type: 'inmate', d: 3.8, lane: 0.55, ambush: 1 }] },
-      { spawns: [{ type: 'thrower', d: 0.5, lane: 0.45 }, { type: 'inmate', d: 1.5, lane: -0.45, ambush: -1 }, { type: 'guard', d: 3.0, lane: 0 }, { type: 'inmate', d: 4.5, lane: 0.6 }] },
-      { spawns: [{ type: 'guard', d: 0.4, lane: -0.35 }, { type: 'thrower', d: 1.4, lane: 0.55 }, { type: 'maniac', d: 2.8, lane: 0 }, { type: 'inmate', d: 4.0, lane: -0.6, ambush: -1 }, { type: 'inmate', d: 5.0, lane: 0.5, ambush: 1 }] }
+      { spawns: [{ type: 'inmate', d: 0.4, lane: 0 }, { type: 'inmate', d: 2.2, lane: -0.52 }, { type: 'inmate', d: 3.8, lane: 0.52, ambush: 1 }] },
+      { spawns: [{ type: 'thrower', d: 0.5, lane: 0.42 }, { type: 'inmate', d: 1.5, lane: -0.45, ambush: -1 }, { type: 'guard', d: 3.0, lane: 0 }, { type: 'inmate', d: 4.5, lane: 0.55 }] },
+      { spawns: [{ type: 'guard', d: 0.4, lane: -0.35 }, { type: 'thrower', d: 1.4, lane: 0.52 }, { type: 'maniac', d: 2.8, lane: 0 }, { type: 'inmate', d: 4.0, lane: -0.55, ambush: -1 }, { type: 'inmate', d: 5.0, lane: 0.48, ambush: 1 }] }
     ]
   },
   {
-    id: 1,
-    name: '第二區・地下停屍間',
-    sub: 'B3 解剖走廊 — 冰櫃失溫警告',
-    bg: 'bg_morgue',
-    tint: 'rgba(10, 44, 38, 0.22)',
-    lightCol: 'rgba(130, 255, 220, 0.16)',
-    fogCol: 'rgba(8, 22, 20, 0.46)',
+    id: 1, name: '第二區・地下停屍間', sub: 'B3 解剖走廊 — 冰櫃失溫警告', bg: 'bg_morgue',
+    tint: 'rgba(10, 44, 38, 0.22)', lightCol: 'rgba(130, 255, 220, 0.16)',
     paIntro: '廣播：停屍間冷氣故障，屍體已自行起身活動，請小心滑倒。',
     waves: [
-      { spawns: [{ type: 'crawler', d: 0.4, lane: -0.35 }, { type: 'maniac', d: 1.4, lane: 0.35 }, { type: 'crawler', d: 2.8, lane: 0.5 }, { type: 'thrower', d: 3.8, lane: -0.5 }] },
-      { spawns: [{ type: 'guard', d: 0.5, lane: 0 }, { type: 'maniac', d: 1.8, lane: -0.55, ambush: -1 }, { type: 'crawler', d: 3.0, lane: 0.4 }, { type: 'thrower', d: 4.2, lane: 0.55 }] },
-      { boss: 'boss_doctor', spawns: [{ type: 'crawler', d: 3.2, lane: -0.55 }, { type: 'inmate', d: 7.5, lane: 0.55, ambush: 1 }] }
+      { spawns: [{ type: 'crawler', d: 0.4, lane: -0.35 }, { type: 'maniac', d: 1.4, lane: 0.35 }, { type: 'crawler', d: 2.8, lane: 0.48 }, { type: 'thrower', d: 3.8, lane: -0.48 }] },
+      { spawns: [{ type: 'guard', d: 0.5, lane: 0 }, { type: 'maniac', d: 1.8, lane: -0.5, ambush: -1 }, { type: 'crawler', d: 3.0, lane: 0.4 }, { type: 'thrower', d: 4.2, lane: 0.52 }] },
+      { boss: 'boss_doctor', spawns: [{ type: 'crawler', d: 3.2, lane: -0.52 }, { type: 'inmate', d: 7.5, lane: 0.52, ambush: 1 }] }
     ]
   },
   {
-    id: 2,
-    name: '第三區・監獄屠宰廚房',
-    sub: '營養補給部 — 今日特餐：人肉排',
-    bg: 'bg_kitchen',
-    tint: 'rgba(48, 20, 8, 0.22)',
-    lightCol: 'rgba(255, 165, 90, 0.17)',
-    fogCol: 'rgba(26, 12, 8, 0.45)',
+    id: 2, name: '第三區・監獄屠宰廚房', sub: '營養補給部 — 今日特餐：人肉排', bg: 'bg_kitchen',
+    tint: 'rgba(48, 20, 8, 0.22)', lightCol: 'rgba(255, 165, 90, 0.17)',
     paIntro: '廣播：廚房衛生評鑑未通過，地面血跡超過法規上限三百倍。',
     waves: [
-      { spawns: [{ type: 'maniac', d: 0.4, lane: -0.4 }, { type: 'maniac', d: 1.6, lane: 0.4 }, { type: 'brute', d: 3.0, lane: 0 }, { type: 'thrower', d: 4.5, lane: 0.6 }] },
-      { spawns: [{ type: 'guard', d: 0.5, lane: -0.45 }, { type: 'guard', d: 1.4, lane: 0.45 }, { type: 'crawler', d: 2.8, lane: 0 }, { type: 'maniac', d: 4.0, lane: -0.55, ambush: -1 }, { type: 'brute', d: 5.2, lane: 0.25 }] },
-      { spawns: [{ type: 'brute', d: 0.5, lane: -0.3 }, { type: 'thrower', d: 1.5, lane: 0.55 }, { type: 'maniac', d: 2.5, lane: 0.35, ambush: 1 }, { type: 'guard', d: 3.8, lane: 0 }, { type: 'crawler', d: 5.0, lane: -0.5 }] }
+      { spawns: [{ type: 'maniac', d: 0.4, lane: -0.38 }, { type: 'maniac', d: 1.6, lane: 0.38 }, { type: 'brute', d: 3.0, lane: 0 }, { type: 'thrower', d: 4.5, lane: 0.55 }] },
+      { spawns: [{ type: 'guard', d: 0.5, lane: -0.42 }, { type: 'guard', d: 1.4, lane: 0.42 }, { type: 'crawler', d: 2.8, lane: 0 }, { type: 'maniac', d: 4.0, lane: -0.5, ambush: -1 }, { type: 'brute', d: 5.2, lane: 0.25 }] },
+      { spawns: [{ type: 'brute', d: 0.5, lane: -0.3 }, { type: 'thrower', d: 1.5, lane: 0.52 }, { type: 'maniac', d: 2.5, lane: 0.35, ambush: 1 }, { type: 'guard', d: 3.8, lane: 0 }, { type: 'crawler', d: 5.0, lane: -0.48 }] }
     ]
   },
   {
-    id: 3,
-    name: '第四區・暴動處決大廳',
-    sub: '最高警戒區 — 典獄長親自點名',
-    bg: 'bg_hall',
-    tint: 'rgba(55, 8, 8, 0.24)',
-    lightCol: 'rgba(255, 65, 65, 0.20)',
-    fogCol: 'rgba(24, 6, 6, 0.48)',
-    alarm: true,
+    id: 3, name: '第四區・暴動處決大廳', sub: '最高警戒區 — 典獄長親自點名', bg: 'bg_hall',
+    tint: 'rgba(55, 8, 8, 0.24)', lightCol: 'rgba(255, 65, 65, 0.20)', alarm: true,
     paIntro: '廣播：最高警報！第七棟典獄長已啟動處決模式，祝您死得有尊嚴。',
     waves: [
-      { spawns: [{ type: 'guard', d: 0.4, lane: -0.4 }, { type: 'maniac', d: 1.2, lane: 0.4 }, { type: 'thrower', d: 2.2, lane: -0.55 }, { type: 'brute', d: 3.5, lane: 0.1 }, { type: 'inmate', d: 4.6, lane: 0.6, ambush: 1 }] },
-      { spawns: [{ type: 'brute', d: 0.5, lane: -0.35 }, { type: 'guard', d: 1.6, lane: 0.4 }, { type: 'thrower', d: 2.6, lane: -0.5 }, { type: 'maniac', d: 3.6, lane: 0.5, ambush: 1 }, { type: 'crawler', d: 4.8, lane: 0 }] },
-      { boss: 'boss_warden', spawns: [{ type: 'inmate', d: 5.0, lane: -0.6, ambush: -1 }, { type: 'thrower', d: 10.5, lane: 0.6 }] }
+      { spawns: [{ type: 'guard', d: 0.4, lane: -0.4 }, { type: 'maniac', d: 1.2, lane: 0.4 }, { type: 'thrower', d: 2.2, lane: -0.52 }, { type: 'brute', d: 3.5, lane: 0.1 }, { type: 'inmate', d: 4.6, lane: 0.55, ambush: 1 }] },
+      { spawns: [{ type: 'brute', d: 0.5, lane: -0.35 }, { type: 'guard', d: 1.6, lane: 0.4 }, { type: 'thrower', d: 2.6, lane: -0.48 }, { type: 'maniac', d: 3.6, lane: 0.48, ambush: 1 }, { type: 'crawler', d: 4.8, lane: 0 }] },
+      { boss: 'boss_warden', spawns: [{ type: 'inmate', d: 5.0, lane: -0.55, ambush: -1 }, { type: 'thrower', d: 10.5, lane: 0.55 }] }
     ]
   }
 ];
 
 const ENEMY_TYPES = {
-  inmate: {
-    name: '感染囚犯', img: 'e_inmate', hp: 55, speed: 3.1, scale: 1.0, dmg: 13,
-    score: 180, windup: 0.68, attackZ: 2.65, shield: 0, armor: 0, crawler: false
-  },
-  thrower: {
-    name: '鐵錐投擲狂', img: 'e_thrower', hp: 48, speed: 2.35, scale: 0.98, dmg: 11,
-    score: 220, windup: 0.72, attackZ: 2.4, shield: 0, armor: 0, throws: true, throwCD: 3.4
-  },
-  maniac: {
-    name: '屠刀狂魔', img: 'e_maniac', hp: 92, speed: 3.35, scale: 1.08, dmg: 18,
-    score: 300, windup: 0.66, attackZ: 2.75, shield: 0, armor: 0, charges: true
-  },
-  guard: {
-    name: '鎮暴屍警', img: 'e_guard', hp: 88, speed: 2.25, scale: 1.06, dmg: 16,
-    score: 340, windup: 0.74, attackZ: 2.8, shield: 100, armor: 0
-  },
-  crawler: {
-    name: '斷腿爬行屍', img: 'e_inmate', hp: 42, speed: 2.65, scale: 0.96, dmg: 11,
-    score: 200, windup: 0.62, attackZ: 2.25, shield: 0, armor: 0, crawler: true
-  },
-  brute: {
-    name: '重裝暴徒', img: 'e_maniac', hp: 165, speed: 2.15, scale: 1.24, dmg: 24,
-    score: 480, windup: 0.85, attackZ: 2.65, shield: 0, armor: 1, bruteTint: true
-  },
-  boss_doctor: {
-    name: '解剖長・白袍劊子手', img: 'e_doctor', hp: 380, speed: 2.3, scale: 1.12, dmg: 24,
-    score: 1800, windup: 0.82, attackZ: 3.1, shield: 0, armor: 2, isBoss: true, bossStage: 1
-  },
-  boss_warden: {
-    name: '鐵甲典獄長・第七棟死神', img: 'e_warden', hp: 560, speed: 1.95, scale: 1.16, dmg: 28,
-    score: 3200, windup: 0.90, attackZ: 3.35, shield: 140, armor: 3, isBoss: true, bossStage: 2
-  }
+  inmate:      { name: '感染囚犯',   img: 'e_inmate',  gait: 'shamble', hp: 58,  speed: 2.95, scale: 1.0,  dmg: 13, score: 180, windup: 0.68, attackZ: 2.65, shield: 0, armor: 0 },
+  thrower:     { name: '鐵錐投擲狂', img: 'e_thrower', gait: 'dart',    hp: 50,  speed: 2.35, scale: 0.98, dmg: 11, score: 220, windup: 0.72, attackZ: 2.7,  shield: 0, armor: 0, throws: true, throwCD: 3.4 },
+  maniac:      { name: '屠刀狂魔',   img: 'e_maniac',  gait: 'charge',  hp: 95,  speed: 3.25, scale: 1.06, dmg: 18, score: 300, windup: 0.66, attackZ: 2.75, shield: 0, armor: 0, charges: true },
+  guard:       { name: '鎮暴屍警',   img: 'e_guard',   gait: 'march',   hp: 90,  speed: 2.2,  scale: 1.04, dmg: 16, score: 340, windup: 0.74, attackZ: 2.8,  shield: 100, armor: 0 },
+  crawler:     { name: '斷腿爬行屍', img: 'e_inmate',  gait: 'crawl',   hp: 45,  speed: 2.55, scale: 0.96, dmg: 11, score: 200, windup: 0.62, attackZ: 2.5,  shield: 0, armor: 0, crawler: true },
+  brute:       { name: '重裝暴徒',   img: 'e_maniac',  gait: 'heavy',   hp: 165, speed: 2.1,  scale: 1.18, dmg: 24, score: 480, windup: 0.85, attackZ: 2.95, shield: 0, armor: 1 },
+  boss_doctor: { name: '解剖長・白袍劊子手', img: 'e_doctor', gait: 'heavy', hp: 380, speed: 2.25, scale: 1.12, dmg: 24, score: 1800, windup: 0.82, attackZ: 3.1, shield: 0, armor: 2, isBoss: true, bossStage: 1 },
+  boss_warden: { name: '鐵甲典獄長・第七棟死神', img: 'e_warden', gait: 'heavy', hp: 560, speed: 1.9, scale: 1.16, dmg: 28, score: 3200, windup: 0.90, attackZ: 3.35, shield: 140, armor: 3, isBoss: true, bossStage: 2 }
 };
 
 const UPGRADES = [
@@ -376,30 +344,28 @@ const PA_HUMOR = [
   '廣播：提醒受刑人，被腰斬後仍須按時點名。',
   '廣播：醫療室目前只剩下止痛藥跟工業用電鋸。',
   '廣播：典獄長對您今天的肢解效率表示高度肯定。',
-  '廣播：走廊血水濕滑，奔跑砍殺請注意腳步。',
-  '廣播：第七監區今日零工安事故（不含受刑人）。'
+  '廣播：走廊血水濕滑，奔跑砍殺請注意腳步。'
 ];
 
 const KILL_QUIPS = {
-  decap: ['斬首!!', '頭顱起飛!', '免麻醉斷頭!', '完美削頂!'],
-  bisect: ['腰斬!!', '一刀兩斷!', '上下分離!', '買一送一!'],
+  decap: ['斬首!!', '頭顱起飛!', '免麻醉斷頭!', '爆頭!!'],
+  bisect: ['腰斬!!', '一刀兩斷!', '上下分離!'],
   diag: ['斜切分屍!!', '對角剖開!', '開膛破肚!'],
   arm: ['斷臂!!', '卸下雙手!', '血噴動脈!'],
   leg: ['斷腿爬行!', '修剪下肢!', '爬過來啊!'],
   counter: ['反殺處決!!', '完美彈反斬殺!!', '慢動作處決!!'],
   shotgun: ['貼臉轟碎!!', '血肉橫飛!!', '近距離爆頭!!'],
-  saw: ['電鋸絞肉!!', '鋸成兩半!!', '骨肉分離!!'],
+  saw: ['電鋸鋸斷!!', '鋸成兩半!!', '骨肉分離!!'],
   exec: ['終極處決!!', '徹底分屍!!']
 };
 
 
 // ============================================================
-// 《近距離處決：血濺第七棟》FULL EDITION — Core Engine & Renderer
+// 《近距離處決：血濺第七棟》V2 — Skeletal Walk & Visceral Contact Engine
 // ============================================================
 const canvas = document.getElementById('c');
 const ctx = canvas.getContext('2d', { alpha: false });
 
-// Offscreen canvases for lens blood & weapon blood coating
 const lensCanvas = document.createElement('canvas');
 const lensCtx = lensCanvas.getContext('2d');
 const wepBuf = document.createElement('canvas');
@@ -408,7 +374,6 @@ const wepCtx = wepBuf.getContext('2d');
 let W = 1280, H = 720, DPR = 1, U = 1, PORT = false;
 let VPX = 640, VPY = 345;
 
-// Button hit rects (updated on resize)
 let BTN_SHOT = { x: 0, y: 0, r: 44 };
 let BTN_SAW  = { x: 0, y: 0, r: 48 };
 let BTN_MUTE = { x: 0, y: 0, w: 40, h: 32 };
@@ -429,15 +394,12 @@ function resize() {
   VPX = W * 0.5;
   VPY = H * (PORT ? 0.45 : 0.47);
 
-  // Preserve lens canvas scaled cleanly
   const lw = Math.max(320, Math.round(W * 0.65));
   const lh = Math.max(200, Math.round(H * 0.65));
   if (lensCanvas.width !== lw || lensCanvas.height !== lh) {
-    lensCanvas.width = lw;
-    lensCanvas.height = lh;
+    lensCanvas.width = lw; lensCanvas.height = lh;
   }
 
-  // Tactile buttons bottom-right (safe margin for notch/home bar)
   const padR = Math.max(20, W * 0.032);
   const padB = Math.max(20, H * 0.045);
   const rSaw  = clamp(Math.min(W, H) * (PORT ? 0.088 : 0.095), 34, 54);
@@ -445,7 +407,6 @@ function resize() {
   BTN_SAW  = { x: W - padR - rSaw, y: H - padB - rSaw, r: rSaw };
   BTN_SHOT = { x: BTN_SAW.x - rSaw - rShot - 16 * U, y: H - padB - rShot - 6 * U, r: rShot };
   if (PORT) {
-    // Stack neatly on bottom-right in portrait so center combat stays open
     BTN_SHOT = { x: W - padR - rShot - 4, y: BTN_SAW.y - rSaw - rShot - 16, r: rShot };
   }
   BTN_MUTE = { x: W - 14 - 38 * U, y: 12, w: 38 * U, h: 30 * U };
@@ -454,12 +415,12 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// ---------- Global Game State ----------
+// ---------- Global State ----------
 let G = null;
 
 function makeInitialState() {
   return {
-    mode: 'title', // title | intro | play | upgrade | dead | win
+    mode: 'title',
     t: 0,
     sector: 0,
     waveIdx: 0,
@@ -475,8 +436,13 @@ function makeInitialState() {
     sawActive: false,
     sawGrinding: false,
     sawArmorSpark: false,
+    sawTargetId: null,
+    sawContactX: W * 0.5,
+    sawContactY: H * 0.5,
+    sawReach: 0,
     sawTick: 0,
-    weapon: 'machete', // machete | chainsaw | shotgun
+    sawPulseT: 0,
+    weapon: 'machete',
     weaponBlood: 0.08,
     wepAnim: 0,
     wepSlashDir: 1,
@@ -489,10 +455,11 @@ function makeInitialState() {
     kills: 0,
     stats: {
       slashes: 0, decap: 0, bisect: 0, diag: 0, arm: 0, leg: 0,
-      counter: 0, shotgun: 0, sawKills: 0, deflected: 0, lensSplats: 0
+      counter: 0, shotgun: 0, sawKills: 0, deflected: 0, lensSplats: 0,
+      pelletHits: 0, pelletMisses: 0
     },
     upg: {
-      slashDmg: 1.0, dismemberBonus: 0, maxShells: 4, shotRange: 6.2,
+      slashDmg: 1.0, dismemberBonus: 0, maxShells: 4, shotRange: 6.4,
       sawPower: 1.0, sawRegen: 1.0, killHeal: 0, counterBonus: 0, counterShock: false,
       picked: []
     },
@@ -503,6 +470,8 @@ function makeInitialState() {
     halves: [],
     gibs: [],
     particles: [],
+    tracers: [],
+    wallImpacts: [],
     projectiles: [],
     floorPools: [],
     wallSplats: [],
@@ -511,6 +480,7 @@ function makeInitialState() {
     lensBlobs: [],
     lensCoverage: 0,
     wipeFlash: 0,
+    hitMarker: { t: 0, col: '#fff', crit: false, x: W * 0.5, y: H * 0.48 },
     paText: '',
     paTimer: 0,
     paCooldown: 4,
@@ -525,30 +495,30 @@ function makeInitialState() {
     walkBob: 0,
     flicker: 1,
     aimX: W * 0.5,
-    aimY: H * 0.48,
+    aimY: H * 0.47,
+    manualAimT: 0,
     paused: false,
     nextId: 1
   };
 }
 G = makeInitialState();
 
-// ---------- Perspective Helpers ----------
+// ---------- Perspective Projection ----------
 function projectEnemy(e) {
-  const z = Math.max(1.05, e.z);
+  const z = Math.max(1.15, e.z);
   const focal = Math.min(W, H) * (PORT ? 1.05 : 1.18);
-  const scale = (focal / z) * e.scale * 0.00335;
+  const scale = (focal / z) * e.scale * 0.0034;
   const im = IMG[e.img];
   const iw = im && im.width ? im.width : 250;
   const ih = im && im.height ? im.height : 480;
   const drawW = iw * scale;
   const drawH = ih * scale;
   const laneSpread = (W * (PORT ? 0.34 : 0.30)) * (2.6 / z);
-  const cx = VPX + e.lane * laneSpread + e.bobX * drawW * 0.04;
-  // Perspective floor line from vanishing point VPY down to bottom of screen
+  const cx = VPX + e.lane * laneSpread;
   const floorY = VPY + (H * 0.54) * (2.15 / z);
-  const bottom = e.crawling ? floorY + drawH * 0.06 : floorY;
-  const effH = e.crawling ? drawH * 0.56 : drawH;
-  const top = bottom - effH + e.bobY * drawH * 0.025;
+  const effH = e.crawling ? drawH * 0.54 : drawH;
+  const bottom = e.crawling ? floorY + drawH * 0.04 : floorY;
+  const top = bottom - effH;
   const left = cx - drawW * 0.5;
   return { cx, left, top, bottom, w: drawW, h: effH, fullH: drawH, scale, floorY };
 }
@@ -564,7 +534,7 @@ function getRank(score, maxCombo) {
   return { code: 'D', label: '受驚囚犯', col: '#b0a8a0' };
 }
 
-// ---------- UI Feedback: Floaters & PA Announcements ----------
+// ---------- UI Feedback ----------
 function floater(text, col = '#ffd9a0', size = 1.0) {
   const active = G.floaters.length;
   const sc = PORT ? size * 0.84 : size;
@@ -576,23 +546,18 @@ function floater(text, col = '#ffd9a0', size = 1.0) {
   G.floaters.push({ text, x, y, col, size: sc, t: 0, life: 1.15, vy: -26 * U });
 }
 
-function showPA(text, dur = 4.6) {
-  G.paText = text;
-  G.paTimer = dur;
-  AU.paBeep();
-}
+function showPA(text, dur = 4.6) { G.paText = text; G.paTimer = dur; AU.paBeep(); }
 
 function addScore(pts, comboInc = 1) {
   G.combo += comboInc;
   if (G.combo > G.maxCombo) G.maxCombo = G.combo;
   G.comboTimer = 3.8;
-  const mult = 1 + Math.min(2.5, G.combo * 0.12);
-  G.score += Math.round(pts * mult);
+  G.score += Math.round(pts * (1 + Math.min(2.5, G.combo * 0.12)));
 }
 
-// ---------- Environmental Blood & Particles ----------
+// ---------- Blood, Particles & Impacts ----------
 function addFloorPool(lane, z, radius) {
-  G.floorPools.push({ lane, z: clamp(z, 1.5, 13), r: radius * 0.35, targetR: radius, alpha: rnd(0.68, 0.92), seed: rnd(100) });
+  G.floorPools.push({ lane, z: clamp(z, 1.5, 13), r: radius * 0.35, targetR: radius, alpha: rnd(0.68, 0.92) });
   if (G.floorPools.length > 42) G.floorPools.shift();
 }
 
@@ -607,78 +572,77 @@ function burstBlood(x, y, count, speed = 340, dirAng = null, spread = TAU) {
     const sp = rnd(speed * 0.25, speed) * U;
     G.particles.push({
       kind: 'blood',
-      x: x + rnd(-8, 8) * U, y: y + rnd(-8, 8) * U,
-      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rnd(40, 160) * U,
-      r: rnd(2.2, 7.5) * U,
-      col: Math.random() < 0.35 ? '#3a0203' : (Math.random() < 0.5 ? '#7c0608' : '#b20c0e'),
-      life: rnd(0.35, 0.95), t: 0, grav: 760 * U
+      x: x + rnd(-6, 6) * U, y: y + rnd(-6, 6) * U,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rnd(30, 150) * U,
+      r: rnd(2.2, 7.2) * U,
+      col: Math.random() < 0.35 ? '#3a0203' : (Math.random() < 0.5 ? '#7c0608' : '#b80c0f'),
+      life: rnd(0.32, 0.9), t: 0, grav: 760 * U
     });
   }
 }
 
-function burstMist(x, y, count = 8, size = 48) {
+function burstMist(x, y, count = 8, size = 48, col = 'blood') {
   for (let i = 0; i < count; i++) {
-    const a = rnd(TAU), sp = rnd(25, 110) * U;
+    const a = rnd(TAU), sp = rnd(20, 100) * U;
     G.particles.push({
-      kind: 'mist',
-      x: x + rnd(-18, 18) * U, y: y + rnd(-18, 18) * U,
-      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 20 * U,
-      r: rnd(size * 0.55, size * 1.15) * U,
-      life: rnd(0.35, 0.7), t: 0, grav: 20 * U
+      kind: col === 'smoke' ? 'smoke' : 'mist',
+      x: x + rnd(-14, 14) * U, y: y + rnd(-14, 14) * U,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 24 * U,
+      r: rnd(size * 0.55, size * 1.1) * U,
+      life: rnd(0.3, 0.65), t: 0, grav: col === 'smoke' ? -30 * U : 20 * U
     });
   }
 }
 
 function burstSparks(x, y, count = 14) {
   for (let i = 0; i < count; i++) {
-    const a = rnd(TAU), sp = rnd(180, 560) * U;
+    const a = rnd(TAU), sp = rnd(180, 580) * U;
     G.particles.push({
-      kind: 'spark',
-      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80 * U,
-      r: rnd(1.5, 3.2) * U, col: Math.random() < 0.5 ? '#fff2b0' : '#ff9922',
-      life: rnd(0.16, 0.42), t: 0, grav: 580 * U
+      kind: 'spark', x, y,
+      vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 80 * U,
+      r: rnd(1.5, 3.2) * U, col: Math.random() < 0.5 ? '#fff4b8' : '#ff9922',
+      life: rnd(0.15, 0.38), t: 0, grav: 580 * U
     });
   }
 }
 
-function burstGibs(x, y, count = 10, power = 1.0) {
+function burstGibs(x, y, count = 10, power = 1.0, dirAng = null) {
   for (let i = 0; i < count; i++) {
-    const a = rnd(TAU), sp = rnd(140, 440) * U * power;
+    const a = dirAng === null ? rnd(TAU) : dirAng + rnd(-0.85, 0.85);
+    const sp = rnd(140, 440) * U * power;
     const isBone = Math.random() < 0.32;
     G.gibs.push({
-      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rnd(90, 240) * U,
+      x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - rnd(80, 220) * U,
       rot: rnd(TAU), vrot: rnd(-12, 12),
-      w: rnd(isBone ? 8 : 10, isBone ? 18 : 24) * U,
-      h: rnd(isBone ? 4 : 7, isBone ? 7 : 15) * U,
-      isBone, life: rnd(0.9, 1.8), t: 0
+      w: rnd(isBone ? 8 : 10, isBone ? 17 : 22) * U,
+      h: rnd(isBone ? 4 : 7, isBone ? 7 : 14) * U,
+      isBone, life: rnd(0.85, 1.7), t: 0
     });
   }
 }
 
-// ---------- Signature Lens Blood Splatter & Wipe ----------
+// ---------- Lens Blood ----------
 function lensSplat(power = 1.0, cx = null, cy = null) {
   G.stats.lensSplats++;
   const lw = lensCanvas.width, lh = lensCanvas.height;
   const sx = lw / W, sy = lh / H;
-  const n = Math.round(rnd(3, 6) * power);
+  const n = Math.round(rnd(3, 5) * power);
   for (let i = 0; i < n; i++) {
-    const bx = (cx !== null && i === 0 ? cx + rnd(-90, 90) : rnd(W * 0.08, W * 0.92));
-    const by = (cy !== null && i === 0 ? cy + rnd(-70, 70) : rnd(H * 0.08, H * 0.78));
-    const r = rnd(10, 28) * U * Math.sqrt(power) * (i === 0 ? 1.55 : 1.0);
-    // Paint glossy irregular splat onto offscreen lensCanvas
+    const bx = (cx !== null && i === 0 ? cx + rnd(-80, 80) : rnd(W * 0.08, W * 0.92));
+    const by = (cy !== null && i === 0 ? cy + rnd(-60, 60) : rnd(H * 0.08, H * 0.78));
+    const r = rnd(10, 25) * U * Math.sqrt(power) * (i === 0 ? 1.45 : 1.0);
     paintLensBlob(lensCtx, bx * sx, by * sy, r * sx);
-    // Also spawn a live dripping rivulet
-    if (G.lensBlobs.length < 44) {
+    if (G.lensBlobs.length < 40) {
       G.lensBlobs.push({
-        x: bx, y: by, r: r * 0.62,
+        x: bx, y: by, r: r * 0.58,
         drip: 0, speed: rnd(26, 82) * U * (r / (18 * U)),
-        wait: rnd(0.03, 0.32), wob: rnd(TAU), alpha: rnd(0.75, 0.95), life: rnd(7, 13), t: 0
+        wait: rnd(0.03, 0.30), wob: rnd(TAU), alpha: rnd(0.75, 0.95), life: rnd(7, 13), t: 0
       });
     }
   }
-  G.lensCoverage = clamp(G.lensCoverage + 0.075 * power, 0, 1);
-  if (G.lensCoverage > 0.55 && G.paCooldown <= 0) {
-    showPA('廣播：您的鏡頭已經全紅了，點擊右上角「抹拭」或快速橫滑清理！', 3.6);
+  G.lensCoverage = clamp(G.lensCoverage + 0.07 * power, 0, 1);
+  if (G.lensCoverage > 0.58 && G.paCooldown <= 0) {
+    showPA('廣播：您的鏡頭已經全紅了，點擊右上角「抹拭」清理！', 3.6);
     G.paCooldown = 14;
   }
 }
@@ -686,27 +650,25 @@ function lensSplat(power = 1.0, cx = null, cy = null) {
 function paintLensBlob(g, x, y, r) {
   g.save();
   g.translate(x, y);
-  // Realistic arterial splatter: overlapping glossy droplets + directional micro-spray
   const blobs = 4 + Math.floor(Math.random() * 4);
   for (let i = 0; i < blobs; i++) {
     const ox = i === 0 ? 0 : rnd(-r * 0.72, r * 0.72);
     const oy = i === 0 ? 0 : rnd(-r * 0.62, r * 0.82);
-    const rx = (i === 0 ? r * 0.65 : rnd(r * 0.18, r * 0.45));
+    const rx = (i === 0 ? r * 0.64 : rnd(r * 0.18, r * 0.44));
     const ry = rx * rnd(0.85, 1.38);
-    const rot = rnd(-0.6, 0.6);
     const gr = g.createRadialGradient(ox - rx * 0.2, oy - ry * 0.2, rx * 0.08, ox, oy, Math.max(rx, ry) * 1.1);
     gr.addColorStop(0, 'rgba(138, 7, 10, 0.86)');
     gr.addColorStop(0.65, 'rgba(78, 3, 5, 0.80)');
     gr.addColorStop(1, 'rgba(38, 1, 2, 0.14)');
     g.fillStyle = gr;
-    g.beginPath(); g.ellipse(ox, oy, rx, ry, rot, 0, TAU); g.fill();
+    g.beginPath(); g.ellipse(ox, oy, rx, ry, rnd(-0.5, 0.5), 0, TAU); g.fill();
     if (i < 2) {
       g.fillStyle = 'rgba(255, 200, 195, 0.24)';
-      g.beginPath(); g.ellipse(ox - rx * 0.22, oy - ry * 0.26, rx * 0.26, ry * 0.14, -0.4, 0, TAU); g.fill();
+      g.beginPath(); g.ellipse(ox - rx * 0.22, oy - ry * 0.26, rx * 0.24, ry * 0.13, -0.4, 0, TAU); g.fill();
     }
   }
   for (let k = 0; k < 10; k++) {
-    const a = rnd(TAU), d = rnd(r * 0.65, r * 2.5), dr = rnd(1.0, r * 0.16);
+    const a = rnd(TAU), d = rnd(r * 0.65, r * 2.4), dr = rnd(1.0, r * 0.16);
     g.fillStyle = 'rgba(92, 4, 6, ' + rnd(0.45, 0.82).toFixed(2) + ')';
     g.beginPath(); g.ellipse(Math.cos(a) * d, Math.sin(a) * d, dr * 1.4, dr * 0.75, a, 0, TAU); g.fill();
   }
@@ -717,20 +679,10 @@ function wipeLens() {
   if (G.lensCoverage < 0.04 && G.lensBlobs.length === 0) return;
   AU.wipe();
   const lw = lensCanvas.width, lh = lensCanvas.height;
-  // Soft smear-wipe: fade 78% of existing lens blood and leave subtle horizontal wipe streaks
   lensCtx.save();
   lensCtx.globalCompositeOperation = 'destination-out';
   lensCtx.fillStyle = 'rgba(0,0,0,0.82)';
   lensCtx.fillRect(0, 0, lw, lh);
-  lensCtx.restore();
-  // Subtle smeared crimson streak residue
-  lensCtx.save();
-  lensCtx.strokeStyle = 'rgba(110, 6, 8, 0.16)';
-  lensCtx.lineWidth = Math.max(4, lh * 0.04);
-  for (let i = 0; i < 4; i++) {
-    const yy = rnd(lh * 0.15, lh * 0.85);
-    lensCtx.beginPath(); lensCtx.moveTo(0, yy); lensCtx.bezierCurveTo(lw * 0.3, yy - 14, lw * 0.7, yy + 14, lw, yy); lensCtx.stroke();
-  }
   lensCtx.restore();
   G.lensBlobs = G.lensBlobs.filter((_, idx) => idx % 4 === 0).map(b => ({ ...b, alpha: b.alpha * 0.35 }));
   G.lensCoverage *= 0.22;
@@ -756,11 +708,11 @@ function startSector(idx) {
   G.halves = [];
   G.floorPools = [];
   G.wallSplats = [];
+  G.wallImpacts = [];
   G.mode = 'intro';
   G.introTimer = 2.0;
   G.shells = G.maxShells;
-  const sec = SECTORS[idx];
-  showPA(sec.paIntro, 5.2);
+  showPA(SECTORS[idx].paIntro, 5.2);
 }
 
 function startWave(wIdx) {
@@ -770,7 +722,7 @@ function startWave(wIdx) {
   const w = sec.waves[wIdx];
   G.pendingSpawns = (w.spawns || []).map(s => ({ ...s, done: false }));
   if (w.boss) {
-    spawnEnemy(w.boss, 0, false);
+    spawnEnemy(w.boss, 0, 0);
     showPA(w.boss === 'boss_warden' ? '警告：鐵甲典獄長登場！用電鋸破盾破甲！' : '警告：停屍間解剖長出現！抓準紅光反殺！', 4.5);
   }
 }
@@ -778,13 +730,14 @@ function startWave(wIdx) {
 function spawnEnemy(typeKey, lane = 0, ambush = 0) {
   const def = ENEMY_TYPES[typeKey];
   if (!def) return null;
-  const startLane = ambush ? (ambush > 0 ? 1.45 : -1.45) : clamp(lane, -0.7, 0.7);
-  const targetLane = clamp(lane, -0.65, 0.65);
+  const startLane = ambush ? (ambush > 0 ? 1.45 : -1.45) : clamp(lane, -0.68, 0.68);
+  const targetLane = clamp(lane, -0.62, 0.62);
   const e = {
     id: G.nextId++,
     type: typeKey,
     name: def.name,
     img: def.img,
+    gaitKey: def.gait || 'shamble',
     hp: def.hp,
     maxHp: def.hp,
     speed: def.speed,
@@ -802,23 +755,31 @@ function spawnEnemy(typeKey, lane = 0, ambush = 0) {
     throws: !!def.throws,
     throwCD: def.throwCD ? rnd(1.8, def.throwCD) : 99,
     charges: !!def.charges,
-    bruteTint: !!def.bruteTint,
     crawling: !!def.crawler,
-    z: ambush ? rnd(7.5, 10.5) : (def.isBoss ? 14.5 : rnd(12.5, 15.5)),
+    limping: false,
+    z: ambush ? rnd(7.5, 10.5) : (def.isBoss ? 14.2 : rnd(12.2, 15.0)),
     lane: startLane,
     targetLane,
     ambushT: ambush ? 0.55 : 0,
-    state: 'run', // run | windup | recover | stagger | headless
+    sideStepCD: rnd(2.2, 4.5),
+    state: 'run',
     stateT: 0,
+    // Articulated skeletal animation & hit-reaction physics!
+    walkPhase: rnd(TAU),
+    prevStepSign: 1,
+    recoilPitch: 0,   // backward tilt when shot/hit
+    recoilX: 0,       // lateral flinch when slashed/shot
+    headSnap: 0,      // violent head whip on hit
+    knockVel: 0,      // physical knockback velocity in +z
+    convulse: 0,      // rapid tremor while chainsaw is buried in torso
+    muzzleLit: 0,     // warm flash light on enemy when shotgun blasts them
     hurtFlash: 0,
-    bobT: rnd(TAU),
-    bobX: 0,
-    bobY: 0,
-    wounds: [],
-    lostArm: 0, // -1 left, 1 right
-    bloodCoat: 0,
+    sawProgress: 0,   // 0..1 deepening chainsaw cut across torso!
+    sawCutV: 0.44,    // normalized Y height of chainsaw cut
+    wounds: [],       // slash gashes
+    bulletHoles: [],  // per-pellet shotgun impact holes
+    lostArm: 0,       // -1 left, 1 right
     arterialT: 0,
-    headlessT: 0,
     crawlBloodT: 0
   };
   G.enemies.push(e);
@@ -833,10 +794,8 @@ function spawnEnemy(typeKey, lane = 0, ambush = 0) {
 function openUpgradeScreen() {
   G.mode = 'upgrade';
   G.sawActive = false;
-  AU.sawUpdate(false, false, false);
-  // Pick 3 distinct upgrades
-  const pool = [...UPGRADES].sort(() => Math.random() - 0.5);
-  G.upgradeChoices = pool.slice(0, 3);
+  AU.sawUpdate(false, false, false, 0);
+  G.upgradeChoices = [...UPGRADES].sort(() => Math.random() - 0.5).slice(0, 3);
 }
 
 function pickUpgrade(idx) {
@@ -846,22 +805,16 @@ function pickUpgrade(idx) {
   G.upg.picked.push(u.title);
   G.maxShells = G.upg.maxShells;
   G.shells = G.maxShells;
-  if (G.upg.instantHeal) {
-    G.hp = Math.min(G.maxHp, G.hp + G.upg.instantHeal);
-    G.upg.instantHeal = 0;
-  } else {
-    G.hp = Math.min(G.maxHp, G.hp + 20);
-  }
+  if (G.upg.instantHeal) { G.hp = Math.min(G.maxHp, G.hp + G.upg.instantHeal); G.upg.instantHeal = 0; }
+  else G.hp = Math.min(G.maxHp, G.hp + 20);
   floater('已裝配：' + u.title, '#9cffb0', 1.05);
   startSector(G.sector + 1);
 }
 
-// ---------- True Arbitrary-Line Polygon Sprite Dismemberment ----------
-// Splits an enemy sprite cleanly along normalized line (u1,v1) -> (u2,v2)
+// ---------- Arbitrary-Line Polygon Sprite Dismemberment ----------
 function buildHalfClip(u1, v1, u2, v2, side) {
-  // Sutherland-Hodgman clip of unit square [0,1]x[0,1] against half-plane
   const dx = u2 - u1, dy = v2 - v1;
-  const nx = -dy * side, ny = dx * side; // inward normal
+  const nx = -dy * side, ny = dx * side;
   const poly = [[0, 0], [1, 0], [1, 1], [0, 1]];
   const out = [];
   for (let i = 0; i < poly.length; i++) {
@@ -878,42 +831,29 @@ function buildHalfClip(u1, v1, u2, v2, side) {
 }
 
 function spawnSplitCorpse(e, rect, u1, v1, u2, v2, cutKind) {
-  // Ensure line goes left-to-right for predictable top/bottom separation
   if (u1 > u2) { [u1, u2] = [u2, u1]; [v1, v2] = [v2, v1]; }
   const ang = Math.atan2(v2 - v1, u2 - u1);
-  const nx = -Math.sin(ang), ny = Math.cos(ang); // points "down" perpendicular to cut
   const polyTop = buildHalfClip(u1, v1, u2, v2, -1);
   const polyBot = buildHalfClip(u1, v1, u2, v2,  1);
-
   const isDecap = cutKind === 'decap';
-  // Top half (head / upper torso) flies or slides dramatically off!
   G.halves.push({
-    img: e.img, bruteTint: e.bruteTint,
-    x: rect.cx, y: rect.top + rect.fullH * 0.5,
-    w: rect.w, h: rect.fullH,
+    img: e.img, x: rect.cx, y: rect.top + rect.fullH * 0.5, w: rect.w, h: rect.fullH,
     clip: polyTop, cut: [u1, v1, u2, v2],
-    vx: (isDecap ? rnd(-160, 160) : (Math.cos(ang) * 95 + rnd(-40, 40))) * U,
-    vy: (isDecap ? rnd(-320, -180) : rnd(-120, -40)) * U,
+    vx: (isDecap ? rnd(-160, 160) : (Math.cos(ang) * 105 + rnd(-35, 35))) * U,
+    vy: (isDecap ? rnd(-320, -180) : rnd(-115, -35)) * U,
     rot: 0, vrot: (isDecap ? rnd(-9, 9) : rnd(-2.8, 2.8)),
-    grav: 740 * U, delay: isDecap ? 0 : 0.14, // Dramatic brief hang before sliding off!
-    arterialT: 1.4, life: 2.3, t: 0, floorY: rect.floorY
+    grav: 740 * U, delay: isDecap ? 0 : 0.12, arterialT: 1.4, life: 2.3, t: 0, floorY: rect.floorY
   });
-  // Bottom half (torso / legs) stumbles & collapses downward
   G.halves.push({
-    img: e.img, bruteTint: e.bruteTint,
-    x: rect.cx, y: rect.top + rect.fullH * 0.5,
-    w: rect.w, h: rect.fullH,
+    img: e.img, x: rect.cx, y: rect.top + rect.fullH * 0.5, w: rect.w, h: rect.fullH,
     clip: polyBot, cut: [u1, v1, u2, v2],
-    vx: -Math.cos(ang) * 35 * U,
-    vy: 30 * U,
-    rot: 0, vrot: rnd(-1.1, 1.1),
-    grav: 620 * U, delay: isDecap ? 0.18 : 0.08,
-    arterialT: 1.7, life: 2.4, t: 0, floorY: rect.floorY
+    vx: -Math.cos(ang) * 35 * U, vy: 30 * U, rot: 0, vrot: rnd(-1.1, 1.1),
+    grav: 620 * U, delay: isDecap ? 0.16 : 0.06, arterialT: 1.7, life: 2.4, t: 0, floorY: rect.floorY
   });
   if (G.halves.length > 18) G.halves.splice(0, G.halves.length - 18);
 }
 
-// ---------- Combat: Directional Swipe Slash ----------
+// ---------- Combat: Machete Directional Swipe ----------
 function segIntersectsRect(x1, y1, x2, y2, l, t, r, b) {
   let t0 = 0, t1 = 1;
   const dx = x2 - x1, dy = y2 - y1;
@@ -927,10 +867,7 @@ function segIntersectsRect(x1, y1, x2, y2, l, t, r, b) {
       else { if (tt < t0) return null; if (tt < t1) t1 = tt; }
     }
   }
-  return {
-    ix1: x1 + t0 * dx, iy1: y1 + t0 * dy,
-    ix2: x1 + t1 * dx, iy2: y1 + t1 * dy
-  };
+  return { ix1: x1 + t0 * dx, iy1: y1 + t0 * dy, ix2: x1 + t1 * dx, iy2: y1 + t1 * dy };
 }
 
 function performSlash(x1, y1, x2, y2) {
@@ -944,21 +881,20 @@ function performSlash(x1, y1, x2, y2) {
   G.stats.slashes++;
   G.aimX = (x1 + x2) * 0.5;
   G.aimY = (y1 + y2) * 0.5;
+  G.manualAimT = 2.0;
   AU.whoosh();
 
   G.slashTrails.push({ x1, y1, x2, y2, t: 0, life: 0.28, hit: false });
 
-  // Fast wide upper-screen swipe cleans lens if heavy blood!
-  if (G.lensCoverage > 0.45 && dist > W * 0.48 && y1 < H * 0.34 && y2 < H * 0.34 && G.enemies.every(e => e.z > 5.5)) {
+  if (G.lensCoverage > 0.48 && dist > W * 0.48 && y1 < H * 0.34 && y2 < H * 0.34 && G.enemies.every(e => e.z > 5.5)) {
     wipeLens();
     return;
   }
 
-  // 1. Check thrown projectile deflection!
+  // Deflect thrown shivs
   for (let i = G.projectiles.length - 1; i >= 0; i--) {
     const pr = G.projectiles[i];
-    const hit = segIntersectsRect(x1, y1, x2, y2, pr.sx - 44 * U, pr.sy - 44 * U, pr.sx + 44 * U, pr.sy + 44 * U);
-    if (hit) {
+    if (segIntersectsRect(x1, y1, x2, y2, pr.sx - 44 * U, pr.sy - 44 * U, pr.sx + 44 * U, pr.sy + 44 * U)) {
       G.projectiles.splice(i, 1);
       G.stats.deflected++;
       AU.deflect();
@@ -968,17 +904,14 @@ function performSlash(x1, y1, x2, y2) {
     }
   }
 
-  // 2. Hit enemies sorted nearest-first
   const sorted = [...G.enemies].sort((a, b) => a.z - b.z);
   let hitAny = false;
   for (const e of sorted) {
-    if (e.z > 6.8) continue; // melee reach
+    if (e.z > 6.8) continue;
     const rect = projectEnemy(e);
-    // Slightly generous hitbox padding
     const pad = 14 * U;
     const hit = segIntersectsRect(x1, y1, x2, y2, rect.left - pad, rect.top - pad, rect.left + rect.w + pad, rect.bottom + pad);
     if (!hit) continue;
-
     hitAny = true;
     G.slashTrails[G.slashTrails.length - 1].hit = true;
     resolveSlashOnEnemy(e, rect, hit, x1, y1, x2, y2);
@@ -989,8 +922,6 @@ function performSlash(x1, y1, x2, y2) {
 function resolveSlashOnEnemy(e, rect, hit, x1, y1, x2, y2) {
   const mx = (hit.ix1 + hit.ix2) * 0.5;
   const my = (hit.iy1 + hit.iy2) * 0.5;
-
-  // Normalized sprite cut coordinates
   const u1 = clamp((hit.ix1 - rect.left) / rect.w, 0.02, 0.98);
   const v1 = clamp((hit.iy1 - rect.top) / rect.fullH, 0.02, 0.98);
   const u2 = clamp((hit.ix2 - rect.left) / rect.w, 0.02, 0.98);
@@ -999,42 +930,36 @@ function resolveSlashOnEnemy(e, rect, hit, x1, y1, x2, y2) {
   const avgV = (v1 + v2) * 0.5;
   const ang = Math.atan2(y2 - y1, x2 - x1);
   const slope = Math.abs(Math.tan(ang));
+  const slashSign = x2 >= x1 ? 1 : -1;
 
-  // Boss final 3-slash execution!
+  // Immediate physical flinch reaction!
+  e.recoilX = slashSign * 0.24;
+  e.recoilPitch = 0.22;
+  e.headSnap = slashSign * 0.45;
+  e.hurtFlash = 0.18;
+
+  // Boss final execution slashes
   if (e.isBoss && G.execPending > 0) {
     G.execPending--;
-    AU.slash(true, true);
-    AU.artery();
-    G.hitstop = 0.075;
-    G.slowmo = 0.35;
-    G.shake = 18 * U;
-    G.whiteFlash = 0.18;
+    AU.slash(true, true); AU.artery();
+    G.hitstop = 0.075; G.slowmo = 0.35; G.shake = 18 * U; G.whiteFlash = 0.18;
     burstBlood(mx, my, 38, 480, ang, 1.3);
-    burstGibs(mx, my, 12, 1.2);
+    burstGibs(mx, my, 12, 1.2, ang);
     lensSplat(1.25, mx, my);
     e.wounds.push({ u1, v1, u2, v2 });
-    if (G.execPending > 0) {
-      floater('處決連斬! 剩餘 ' + G.execPending + ' 刀!', '#ff3838', 1.25);
-    } else {
-      killEnemy(e, rect, u1, v1, u2, v2, 'exec', true);
-    }
+    if (G.execPending > 0) floater('處決連斬! 剩餘 ' + G.execPending + ' 刀!', '#ff3838', 1.25);
+    else killEnemy(e, rect, u1, v1, u2, v2, 'exec', true);
     return;
   }
 
-  // Riot Shield blocks normal slashes unless counter-attacking!
+  // Riot Shield block
   if (e.shield > 0 && e.state !== 'windup' && e.state !== 'stagger') {
-    const shDmg = 20 * G.upg.slashDmg;
-    e.shield = Math.max(0, e.shield - shDmg);
+    e.shield = Math.max(0, e.shield - 20 * G.upg.slashDmg);
     AU.shieldHit(e.shield <= 0);
     burstSparks(mx, my, e.shield <= 0 ? 28 : 14);
-    G.shake = 9 * U;
-    e.hurtFlash = 0.15;
-    if (e.shield <= 0) {
-      floater('防暴盾粉碎!!', '#ffd466', 1.1);
-      e.state = 'stagger'; e.stateT = 1.6;
-    } else {
-      floater('盾牌格擋! 用電鋸或霰彈破盾', '#c8d6e5', 0.85);
-    }
+    G.shake = 9 * U; G.hitstop = 0.035;
+    if (e.shield <= 0) { floater('防暴盾粉碎!!', '#ffd466', 1.1); e.state = 'stagger'; e.stateT = 1.6; }
+    else floater('盾牌格擋! 用電鋸或霰彈破盾', '#c8d6e5', 0.85);
     return;
   }
 
@@ -1042,48 +967,32 @@ function resolveSlashOnEnemy(e, rect, hit, x1, y1, x2, y2) {
   const isCounter = (e.state === 'windup') || (e.state === 'stagger');
   if (isCounter) {
     G.stats.counter++;
-    AU.slash(true, true);
-    AU.slowmo();
-    G.hitstop = 0.085;
-    G.slowmo = 0.42;
-    G.shake = 18 * U;
-    G.whiteFlash = 0.22;
+    AU.slash(true, true); AU.slowmo();
+    G.hitstop = 0.085; G.slowmo = 0.42; G.shake = 18 * U; G.whiteFlash = 0.22;
     G.hp = Math.min(G.maxHp, G.hp + 10 + G.upg.killHeal);
     burstBlood(mx, my, 42, 500, ang, 1.4);
     burstMist(mx, my, 8, 55);
-    burstGibs(mx, my, 10, 1.15);
-    lensSplat(1.35, mx, my);
+    burstGibs(mx, my, 10, 1.15, ang);
+    lensSplat(1.3, mx, my);
     addFloorPool(e.lane, e.z, rnd(0.8, 1.3));
     addWallSplat(e.lane < 0 ? -1 : 1, e.z, avgV, rnd(26, 48));
+    G.hitMarker = { t: 0.22, col: '#ff2b2b', crit: true, x: mx, y: my };
 
     if (G.upg.counterShock) {
-      for (const o of G.enemies) {
-        if (o !== e && o.z < 6.5) { o.z += 2.2; o.state = 'stagger'; o.stateT = 1.1; }
-      }
+      for (const o of G.enemies) if (o !== e && o.z < 6.5) { o.knockVel = 4.5; o.state = 'stagger'; o.stateT = 1.1; }
     }
-
     if (e.isBoss) {
-      // Counter shatters 1 boss armor plate & deals heavy damage!
-      if (e.armor > 0) {
-        e.armor--;
-        burstSparks(mx, my, 26);
-        floater('反殺破甲!! 剩餘裝甲 ' + e.armor, '#ff9d2e', 1.2);
-      } else {
-        floater(pick(KILL_QUIPS.counter), '#ff4545', 1.2);
-      }
+      if (e.armor > 0) { e.armor--; burstSparks(mx, my, 26); floater('反殺破甲!! 剩餘裝甲 ' + e.armor, '#ff9d2e', 1.2); }
+      else floater(pick(KILL_QUIPS.counter), '#ff4545', 1.2);
       e.hp -= 105 * G.upg.slashDmg;
       e.wounds.push({ u1, v1, u2, v2 });
       e.state = 'recover'; e.stateT = 1.0;
       if (e.hp <= 0) {
-        e.hp = 1;
-        G.execPending = e.bossStage === 2 ? 3 : 2;
-        e.state = 'stagger'; e.stateT = 9.0;
+        e.hp = 1; G.execPending = e.bossStage === 2 ? 3 : 2; e.state = 'stagger'; e.stateT = 9.0;
         floater('頭目重創!! 連斬 ' + G.execPending + ' 刀處決!!', '#ff2222', 1.3);
       }
       return;
     }
-
-    // Instant brutal dismemberment on regular enemies!
     const cutKind = avgV < 0.26 ? 'decap' : (slope < 0.48 ? 'bisect' : 'diag');
     killEnemy(e, rect, u1, v1, u2, v2, cutKind, true);
     return;
@@ -1092,57 +1001,44 @@ function resolveSlashOnEnemy(e, rect, hit, x1, y1, x2, y2) {
   // Standard directional slash
   let cutKind = 'diag';
   if (avgV < 0.24) cutKind = 'decap';
-  else if (!e.crawling && !e.isBoss && avgV > 0.64) cutKind = 'leg';
+  else if (!e.crawling && !e.isBoss && avgV > 0.62) cutKind = 'leg';
   else if (!e.isBoss && avgV >= 0.22 && avgV <= 0.50 && (Math.abs(avgU - 0.5) > 0.16 || slope > 1.35)) cutKind = 'arm';
   else if (avgV >= 0.32 && avgV <= 0.66 && slope < 0.48) cutKind = 'bisect';
 
-  let dmg = 42 * G.upg.slashDmg;
+  let dmg = 44 * G.upg.slashDmg;
   if (cutKind === 'decap') dmg *= 1.65;
   else if (cutKind === 'bisect') dmg *= 1.25;
-  if (e.armor > 0) dmg *= 0.42; // Armored targets resist normal slashes
+  if (e.armor > 0) dmg *= 0.42;
 
   e.hp -= dmg;
-  e.hurtFlash = 0.16;
-  e.bloodCoat = clamp(e.bloodCoat + 0.32, 0, 1);
+  e.knockVel = Math.max(e.knockVel, 2.2);
   e.wounds.push({ u1, v1, u2, v2 });
   if (e.wounds.length > 6) e.wounds.shift();
 
   AU.slash(cutKind === 'decap' || cutKind === 'bisect', e.hp <= 0 || cutKind === 'decap');
-  burstBlood(mx, my, 24, 380, ang, 1.1);
+  burstBlood(mx, my, 24, 390, ang, 1.1);
   burstMist(mx, my, 4, 38);
   addFloorPool(e.lane, e.z, rnd(0.45, 0.85));
-  if (e.z < 4.5) lensSplat(0.65, mx, my);
-  G.shake = Math.max(G.shake, 9 * U);
-  G.hitstop = Math.max(G.hitstop, 0.032);
+  if (e.z < 4.8) lensSplat(0.6, mx, my);
+  G.shake = Math.max(G.shake, 10 * U);
+  G.hitstop = Math.max(G.hitstop, 0.042); // tactile flesh-bite resistance!
+  G.hitMarker = { t: 0.16, col: e.hp <= 0 ? '#ff2b2b' : '#ffffff', crit: e.hp <= 0 || cutKind === 'decap', x: mx, y: my };
 
-  // Armor sparks if armored
   if (e.armor > 0) {
     burstSparks(mx, my, 12);
-    if (e.hp < e.maxHp * (e.armor / (e.maxArmor + 1))) {
-      e.armor--;
-      AU.shieldHit(true);
-      floater('裝甲碎裂!!', '#ffaa33', 1.05);
-    }
+    if (e.hp < e.maxHp * (e.armor / (e.maxArmor + 1))) { e.armor--; AU.shieldHit(true); floater('裝甲碎裂!!', '#ffaa33', 1.05); }
   }
 
-  // Non-lethal dismemberment states (LEG SEVER -> CRAWLER, ARM SEVER -> ARMLESS!)
   if (e.hp > 0 && !e.isBoss) {
     if (cutKind === 'leg' && !e.crawling) {
-      e.crawling = true;
-      e.speed *= 0.78;
-      e.arterialT = 2.2;
-      G.stats.leg++;
-      AU.boneSnap(); AU.artery();
-      burstGibs(mx, my, 8, 0.9);
-      addFloorPool(e.lane, e.z, 1.1);
-      // Spawn severed lower legs piece
-      const polyBot = buildHalfClip(0, 0.60, 1, 0.60, 1);
+      e.crawling = true; e.gaitKey = 'crawl'; e.speed *= 0.78; e.arterialT = 2.2;
+      G.stats.leg++; AU.boneSnap(); AU.artery();
+      burstGibs(mx, my, 8, 0.9); addFloorPool(e.lane, e.z, 1.1);
+      const polyBot = buildHalfClip(0, 0.58, 1, 0.58, 1);
       G.halves.push({
-        img: e.img, bruteTint: e.bruteTint,
-        x: rect.cx, y: rect.top + rect.fullH * 0.5, w: rect.w, h: rect.fullH,
-        clip: polyBot, cut: [0, 0.60, 1, 0.60],
-        vx: rnd(-70, 70) * U, vy: 40 * U, rot: 0, vrot: rnd(-2.5, 2.5),
-        grav: 620 * U, delay: 0.05, arterialT: 1.0, life: 2.0, t: 0, floorY: rect.floorY
+        img: e.img, x: rect.cx, y: rect.top + rect.fullH * 0.5, w: rect.w, h: rect.fullH,
+        clip: polyBot, cut: [0, 0.58, 1, 0.58], vx: rnd(-70, 70) * U, vy: 40 * U, rot: 0, vrot: rnd(-2.5, 2.5),
+        grav: 620 * U, delay: 0.04, arterialT: 1.0, life: 2.0, t: 0, floorY: rect.floorY
       });
       floater(pick(KILL_QUIPS.leg), '#ff9944', 1.0);
       addScore(90, 1);
@@ -1150,34 +1046,24 @@ function resolveSlashOnEnemy(e, rect, hit, x1, y1, x2, y2) {
     }
     if (cutKind === 'arm' && e.lostArm === 0) {
       e.lostArm = avgU < 0.5 ? -1 : 1;
-      e.dmg = Math.max(6, Math.round(e.dmg * 0.65));
-      e.arterialT = 2.4;
-      G.stats.arm++;
-      AU.boneSnap(); AU.artery();
+      e.dmg = Math.max(6, Math.round(e.dmg * 0.65)); e.arterialT = 2.4;
+      G.stats.arm++; AU.boneSnap(); AU.artery();
       burstGibs(mx, my, 7, 1.0);
       floater(pick(KILL_QUIPS.arm), '#ff6644', 1.0);
       addScore(110, 1);
       return;
     }
-    // Slight knockback
-    e.z += 0.35;
     return;
   }
 
-  // Boss enters final execution stage instead of dying instantly
   if (e.isBoss && e.hp <= 0) {
-    e.hp = 1;
-    e.shield = 0;
-    e.armor = 0;
-    G.execPending = e.bossStage === 2 ? 3 : 2;
-    e.state = 'stagger';
-    e.stateT = 10.0;
+    e.hp = 1; e.shield = 0; e.armor = 0;
+    G.execPending = e.bossStage === 2 ? 3 : 2; e.state = 'stagger'; e.stateT = 10.0;
     AU.slowmo();
     floater('頭目跪倒!! 連斬 ' + G.execPending + ' 刀徹底分屍!!', '#ff2222', 1.3);
     return;
   }
 
-  // Lethal dismemberment!
   killEnemy(e, rect, u1, v1, u2, v2, cutKind, false);
 }
 
@@ -1185,6 +1071,7 @@ function killEnemy(e, rect, u1, v1, u2, v2, cutKind, isCounter) {
   const idx = G.enemies.indexOf(e);
   if (idx !== -1) G.enemies.splice(idx, 1);
   if (e === G.boss) { G.boss = null; G.execPending = 0; }
+  if (G.sawTargetId === e.id) G.sawTargetId = null;
 
   G.kills++;
   G.weaponBlood = clamp(G.weaponBlood + 0.22, 0, 1);
@@ -1197,21 +1084,19 @@ function killEnemy(e, rect, u1, v1, u2, v2, cutKind, isCounter) {
   if (G.upg.killHeal > 0 && (cutKind === 'decap' || isCounter || cutKind === 'exec')) {
     G.hp = Math.min(G.maxHp, G.hp + G.upg.killHeal);
   }
-
   addScore(e.score + (cutKind === 'decap' ? 120 : 60) + (isCounter ? 150 : 0), 1);
 
   const cx = rect.cx, cy = rect.top + rect.h * 0.45;
-  AU.boneSnap();
-  AU.artery();
-  burstBlood(cx, cy, e.isBoss ? 75 : 36, e.isBoss ? 560 : 420);
-  burstMist(cx, cy, e.isBoss ? 14 : 6, e.isBoss ? 75 : 46);
-  burstGibs(cx, cy, e.isBoss ? 22 : 10, e.isBoss ? 1.4 : 1.0);
+  AU.boneSnap(); AU.artery();
+  burstBlood(cx, cy, e.isBoss ? 75 : 38, e.isBoss ? 560 : 440);
+  burstMist(cx, cy, e.isBoss ? 14 : 7, e.isBoss ? 75 : 48);
+  burstGibs(cx, cy, e.isBoss ? 22 : 11, e.isBoss ? 1.4 : 1.05);
   addFloorPool(e.lane, e.z, e.isBoss ? 1.8 : rnd(0.85, 1.35));
   addWallSplat(e.lane <= 0 ? -1 : 1, e.z, rnd(0.3, 0.65), e.isBoss ? 65 : rnd(28, 48));
-  if (e.z < 5.5 || e.isBoss) lensSplat(e.isBoss ? 1.7 : (isCounter ? 1.2 : 0.9), cx, cy);
+  if (e.z < 5.6 || e.isBoss) lensSplat(e.isBoss ? 1.6 : (isCounter ? 1.2 : 0.9), cx, cy);
 
-  if (cutKind !== 'shotgun') {
-    spawnSplitCorpse(e, rect, u1, v1, u2, v2, cutKind);
+  if (cutKind !== 'shotgun' || u1 !== null) {
+    spawnSplitCorpse(e, rect, u1 ?? 0.08, v1 ?? 0.45, u2 ?? 0.92, v2 ?? 0.47, cutKind);
   }
 
   const quipList = isCounter ? KILL_QUIPS.counter : (KILL_QUIPS[cutKind] || KILL_QUIPS.diag);
@@ -1223,121 +1108,243 @@ function killEnemy(e, rect, u1, v1, u2, v2, cutKind, isCounter) {
   }
 }
 
-// ---------- Combat: Point-Blank Shotgun ----------
-function fireShotgun() {
+// ---------- Combat: Aimed Per-Pellet Point-Blank Shotgun ----------
+function getShotgunMuzzle() {
+  return { x: W * (PORT ? 0.46 : 0.62), y: H * (PORT ? 0.78 : 0.72) };
+}
+
+function fireShotgun(targetX = null, targetY = null) {
   if (G.mode !== 'play') return;
-  if (G.shells <= 0) {
-    floater('霰彈裝填中...', '#aaa', 0.85);
-    return;
-  }
+  if (G.shells <= 0) { floater('霰彈裝填中...', '#aaa', 0.85); return; }
+
   G.shells--;
   G.shellReloadT = 2.6;
   G.weapon = 'shotgun';
   G.wepRecoil = 1.0;
   G.muzzleFlash = 1.0;
-  G.shake = 22 * U;
+  G.shake = 24 * U;
   G.whiteFlash = 0.16;
-  AU.shotgun();
 
-  // Cone blast hitting enemies within range, strongest at point-blank!
-  const targets = [...G.enemies].sort((a, b) => a.z - b.z);
-  let hitCount = 0;
-  for (const e of targets) {
-    if (e.z > G.upg.shotRange + 3.0) continue;
-    const rect = projectEnemy(e);
-    // Check horizontal proximity to center/aim
-    const distFromCenter = Math.abs(rect.cx - VPX);
-    if (distFromCenter > W * 0.36 && hitCount > 0) continue;
+  const ax = targetX !== null ? targetX : G.aimX;
+  const ay = targetY !== null ? targetY : G.aimY;
+  const muzzle = getShotgunMuzzle();
+  burstMist(muzzle.x, muzzle.y, 5, 42, 'smoke');
 
-    hitCount++;
-    const pointBlank = e.z < G.upg.shotRange * 0.72;
-    const mx = rect.cx, my = rect.top + rect.h * 0.38;
+  const spreadR = clamp(Math.min(W, H) * 0.11, 42, 76);
+  const pellets = 8;
+  const sorted = [...G.enemies].sort((a, b) => a.z - b.z);
+  const enemyHits = new Map(); // enemy -> { count, headHits, armHits, legHits, shieldHits, rect, lastX, lastY }
+  let anyFleshHit = false, anyShieldHit = false, anyKill = false, anyCrit = false;
 
-    // Shreds shields first!
-    if (e.shield > 0) {
-      e.shield = Math.max(0, e.shield - (pointBlank ? 115 : 65));
+  for (let i = 0; i < pellets; i++) {
+    // Pellet #0 dead-center, others distributed inside buckshot cone
+    const r = i === 0 ? 0 : Math.sqrt(Math.random()) * spreadR;
+    const ang = rnd(TAU);
+    const px = ax + Math.cos(ang) * r;
+    const py = ay + Math.sin(ang) * r;
+
+    let hitEnemy = null, hitRect = null, hitShield = false;
+    for (const e of sorted) {
+      if (e.z > G.upg.shotRange + 5.5) continue;
+      const rc = projectEnemy(e);
+      // Actual body bounds (tighter horizontally than full square so misses feel real!)
+      const bLeft = rc.left + rc.w * 0.14, bRight = rc.left + rc.w * 0.86;
+      if (px >= bLeft && px <= bRight && py >= rc.top && py <= rc.bottom) {
+        hitEnemy = e; hitRect = rc;
+        // Check shield coverage if enemy has shield
+        if (e.shield > 0) {
+          const sLeft = rc.cx - rc.w * 0.36, sRight = rc.cx + rc.w * 0.28;
+          const sTop = rc.top + rc.h * 0.20, sBot = rc.top + rc.h * 0.80;
+          if (px >= sLeft && px <= sRight && py >= sTop && py <= sBot) hitShield = true;
+        }
+        break;
+      }
+    }
+
+    // Add bright pellet tracer from muzzle to exact impact point!
+    G.tracers.push({ x1: muzzle.x, y1: muzzle.y, x2: px, y2: py, t: 0, life: 0.11, hit: !!hitEnemy, shield: hitShield });
+
+    if (hitEnemy) {
+      G.stats.pelletHits++;
+      if (!enemyHits.has(hitEnemy)) {
+        enemyHits.set(hitEnemy, { count: 0, headHits: 0, armHits: 0, legHits: 0, shieldHits: 0, armSide: 0, rect: hitRect, lastX: px, lastY: py });
+      }
+      const info = enemyHits.get(hitEnemy);
+      info.lastX = px; info.lastY = py;
+
+      if (hitShield) {
+        info.shieldHits++;
+        anyShieldHit = true;
+        burstSparks(px, py, 6);
+      } else {
+        info.count++;
+        anyFleshHit = true;
+        const u = clamp((px - hitRect.left) / hitRect.w, 0.08, 0.92);
+        const v = clamp((py - hitRect.top) / hitRect.fullH, 0.05, 0.95);
+        // Stamp persistent bloody pellet wound hole directly on the enemy!
+        hitEnemy.bulletHoles.push({ u, v, r: rnd(0.016, 0.030) });
+        if (hitEnemy.bulletHoles.length > 18) hitEnemy.bulletHoles.shift();
+
+        if (v < 0.23) { info.headHits++; anyCrit = true; }
+        else if (v > 0.62) info.legHits++;
+        else if (Math.abs(u - 0.5) > 0.18) { info.armHits++; info.armSide = u < 0.5 ? -1 : 1; }
+
+        // Front entry puff + violent BACK EXIT blood spray!
+        burstBlood(px, py, 5, 320);
+        const exitDir = Math.atan2(py - VPY, px - VPX);
+        burstBlood(px + Math.cos(exitDir) * 18 * U, py + Math.sin(exitDir) * 10 * U, 7, 460, exitDir, 0.7);
+      }
+    } else {
+      // REAL MISS: visible concrete dust, spark & bullet hole on prison corridor wall/floor!
+      G.stats.pelletMisses++;
+      G.wallImpacts.push({ x: px, y: py, t: 0, life: 3.5, r: rnd(2.5, 4.5) * U });
+      if (G.wallImpacts.length > 32) G.wallImpacts.shift();
+      burstSparks(px, py, 4);
+      burstMist(px, py, 2, 18, 'smoke');
+    }
+  }
+
+  AU.shotgun(anyFleshHit);
+  if (!anyFleshHit && !anyShieldHit) AU.ricochet();
+
+  // Resolve accumulated damage, knockback & dismemberment per hit enemy!
+  for (const [e, info] of enemyHits.entries()) {
+    const rc = info.rect;
+    const pointBlank = e.z < G.upg.shotRange * 0.78;
+    const falloff = clamp(1.15 - (e.z - 2.4) * 0.10, 0.35, 1.25);
+    e.muzzleLit = 1.0; // Warm orange-white muzzle flash illuminates the enemy!
+    e.hurtFlash = 0.22;
+
+    if (info.shieldHits > 0) {
+      e.shield = Math.max(0, e.shield - info.shieldHits * (pointBlank ? 22 : 12));
       AU.shieldHit(e.shield <= 0);
-      burstSparks(mx, my, 24);
+      e.knockVel = Math.max(e.knockVel, 3.2);
       if (e.shield <= 0) {
         floater('霰彈轟碎盾牌!!', '#ffd466', 1.15);
         e.state = 'stagger'; e.stateT = 1.8;
       }
-      e.z += 1.4;
-      continue;
     }
 
-    // Armor break
-    if (e.armor > 0 && pointBlank) {
-      e.armor--;
-      burstSparks(mx, my, 22);
-      floater('鹿彈轟飛裝甲!!', '#ffaa33', 1.1);
-    }
-
-    const dmg = (pointBlank ? 150 : 72) * (e.armor > 0 ? 0.55 : 1.0);
-    e.hp -= dmg;
-    e.hurtFlash = 0.22;
-    e.bloodCoat = 1.0;
-    burstBlood(mx, my, pointBlank ? 48 : 24, 520);
-    burstMist(mx, my, pointBlank ? 10 : 5, 62);
-    burstGibs(mx, my, pointBlank ? 18 : 6, 1.35);
-    addFloorPool(e.lane, e.z, 1.25);
-    if (pointBlank) lensSplat(1.35, mx, my);
-
-    if (e.hp <= 0) {
-      if (e.isBoss) {
-        e.hp = 1; e.armor = 0; e.shield = 0;
-        G.execPending = e.bossStage === 2 ? 3 : 2;
-        e.state = 'stagger'; e.stateT = 10.0;
-        floater('頭目重創!! 連斬 ' + G.execPending + ' 刀處決!!', '#ff2222', 1.3);
-      } else {
-        // Point-blank obliteration or decapitation!
-        killEnemy(e, rect, 0.1, 0.25, 0.9, 0.25, 'shotgun', false);
+    if (info.count > 0) {
+      if (e.armor > 0 && pointBlank && info.count >= 4) {
+        e.armor--;
+        burstSparks(info.lastX, info.lastY, 20);
+        floater('鹿彈轟飛裝甲!!', '#ffaa33', 1.1);
       }
-    } else {
-      e.z += pointBlank ? 1.8 : 0.9;
-      e.state = 'stagger'; e.stateT = 0.85;
+      const pelletDmg = (pointBlank ? 26 : 14) * falloff * (e.armor > 0 ? 0.55 : 1.0);
+      const totalDmg = info.count * pelletDmg + info.headHits * 24;
+      e.hp -= totalDmg;
+
+      // Visceral physical blast knockback & recoil!
+      e.knockVel = Math.max(e.knockVel, (pointBlank ? 6.8 : 3.8) * (e.isBoss ? 0.38 : 1.0));
+      e.recoilPitch = 0.42;
+      e.headSnap = (info.lastX < rc.cx ? 1 : -1) * 0.55;
+      if (info.legHits >= 2 && !e.crawling) e.limping = true;
+
+      burstGibs(info.lastX, info.lastY, pointBlank ? 14 : 6, 1.35);
+      addFloorPool(e.lane, e.z, 1.15);
+      if (pointBlank) lensSplat(1.15, info.lastX, info.lastY);
+
+      if (e.hp <= 0) {
+        anyKill = true;
+        if (e.isBoss) {
+          e.hp = 1; e.armor = 0; e.shield = 0;
+          G.execPending = e.bossStage === 2 ? 3 : 2;
+          e.state = 'stagger'; e.stateT = 10.0;
+          floater('頭目重創!! 連斬 ' + G.execPending + ' 刀處決!!', '#ff2222', 1.3);
+        } else {
+          // Location-specific shotgun dismemberment!
+          if (info.headHits >= 2) killEnemy(e, rc, 0.1, 0.21, 0.9, 0.21, 'decap', false);
+          else killEnemy(e, rc, 0.08, 0.46, 0.92, 0.48, 'shotgun', false);
+        }
+      } else {
+        // Non-lethal limb blow-off at point blank!
+        if (!e.isBoss && pointBlank && info.legHits >= 3 && !e.crawling) {
+          e.crawling = true; e.gaitKey = 'crawl'; e.speed *= 0.78;
+          G.stats.leg++; floater('轟斷雙腿!!', '#ff9944', 1.05);
+        } else if (!e.isBoss && pointBlank && info.armHits >= 3 && e.lostArm === 0) {
+          e.lostArm = info.armSide || 1;
+          G.stats.arm++; floater('轟飛手臂!!', '#ff6644', 1.05);
+        }
+        e.state = 'stagger'; e.stateT = pointBlank ? 0.95 : 0.55;
+      }
     }
-    if (hitCount >= 2) break;
+  }
+
+  if (anyFleshHit || anyShieldHit) {
+    G.hitstop = anyKill ? 0.065 : 0.042;
+    G.hitMarker = {
+      t: 0.24,
+      col: (anyKill || anyCrit) ? '#ff2b2b' : (anyFleshHit ? '#ffffff' : '#ffd24d'),
+      crit: anyKill || anyCrit,
+      x: ax, y: ay
+    };
   }
 }
 
-// ---------- Combat: Hold Chainsaw ----------
+// ---------- Combat: Visceral Blade-Into-Flesh Chainsaw ----------
 function updateChainsaw(dt) {
-  if (G.mode !== 'play') {
-    G.sawActive = false;
-    AU.sawUpdate(false, false, false);
-    return;
-  }
-  if (!G.sawActive || G.sawFuel <= 0) {
+  if (G.mode !== 'play' || !G.sawActive || G.sawFuel <= 0) {
     G.sawGrinding = false;
     G.sawArmorSpark = false;
-    G.sawFuel = clamp(G.sawFuel + 20 * G.upg.sawRegen * dt, 0, 100);
-    AU.sawUpdate(false, false, false);
+    G.sawTargetId = null;
+    G.sawReach = lerp(G.sawReach, 0, Math.min(1, dt * 10));
+    G.sawFuel = clamp(G.sawFuel + 22 * G.upg.sawRegen * dt, 0, 100);
+    AU.sawUpdate(false, false, false, 0);
     return;
   }
 
   G.weapon = 'chainsaw';
-  G.sawFuel = Math.max(0, G.sawFuel - 26 * dt);
+  G.sawFuel = Math.max(0, G.sawFuel - 24 * dt);
   G.shake = Math.max(G.shake, 4.5 * U);
   G.sawTick -= dt;
+  G.sawPulseT -= dt;
 
-  // Find nearest enemy in chainsaw reach
-  const near = G.enemies.filter(e => e.z < 5.0).sort((a, b) => a.z - b.z)[0];
+  // Lock onto nearest enemy in chainsaw reach
+  const near = G.enemies.filter(e => e.z < 5.6).sort((a, b) => a.z - b.z)[0];
   G.sawGrinding = !!near;
   G.sawArmorSpark = !!(near && (near.shield > 0 || near.armor > 0));
-  AU.sawUpdate(true, G.sawGrinding, G.sawArmorSpark);
+  G.sawTargetId = near ? near.id : null;
 
-  if (near && G.sawTick <= 0) {
-    G.sawTick = 0.085;
-    const rect = projectEnemy(near);
-    const mx = rect.cx, my = rect.top + rect.h * 0.44;
-    G.shake = Math.max(G.shake, 11 * U);
-    G.weaponBlood = clamp(G.weaponBlood + 0.09, 0, 1);
+  if (!near) {
+    G.sawReach = lerp(G.sawReach, 0.25, Math.min(1, dt * 8));
+    AU.sawUpdate(true, false, false, 0);
+    return;
+  }
 
+  const rect = projectEnemy(near);
+  const cx = rect.cx + (near.shield > 0 ? -rect.w * 0.12 : (near.sawProgress - 0.5) * rect.w * 0.35);
+  const cy = rect.top + rect.h * near.sawCutV;
+  G.sawContactX = cx;
+  G.sawContactY = cy;
+  // Blade visibly thrusts forward and sinks right into (cx, cy)!
+  G.sawReach = lerp(G.sawReach, 1.0, Math.min(1, dt * 14));
+
+  // Pin enemy & make them convulse violently while being sawed!
+  near.convulse = 1.0;
+  near.recoilPitch = 0.14 + Math.sin(G.t * 55) * 0.08;
+  near.headSnap = Math.sin(G.t * 62) * 0.38;
+  near.z = Math.max(near.attackZ + 0.15, near.z);
+
+  AU.sawUpdate(true, true, G.sawArmorSpark, near.sawProgress);
+
+  if (G.sawTick <= 0) {
+    G.sawTick = 0.075;
+    G.shake = Math.max(G.shake, 13 * U);
+    G.weaponBlood = clamp(G.weaponBlood + 0.10, 0, 1);
+
+    // Periodic micro hit-stop pulse so grinding feels heavy & physical!
+    if (G.sawPulseT <= 0) {
+      G.sawPulseT = 0.18;
+      G.hitstop = 0.022;
+    }
+
+    // Sparks ONLY on shield or armor!
     if (near.shield > 0) {
-      near.shield = Math.max(0, near.shield - 28 * G.upg.sawPower);
-      burstSparks(mx, my, 16);
-      near.hurtFlash = 0.12;
+      near.shield = Math.max(0, near.shield - 30 * G.upg.sawPower);
+      burstSparks(cx, cy, 20);
+      near.hurtFlash = 0.14;
+      G.hitMarker = { t: 0.12, col: '#ffd24d', crit: false, x: cx, y: cy };
       if (near.shield <= 0) {
         AU.shieldHit(true);
         floater('電鋸鋸穿防暴盾!!', '#ffd466', 1.15);
@@ -1347,8 +1354,8 @@ function updateChainsaw(dt) {
     }
 
     if (near.armor > 0) {
-      burstSparks(mx, my, 14);
-      near.hp -= 16 * G.upg.sawPower;
+      burstSparks(cx, cy, 16);
+      near.hp -= 18 * G.upg.sawPower;
       if (near.hp < near.maxHp * (near.armor / (near.maxArmor + 1))) {
         near.armor--;
         AU.shieldHit(true);
@@ -1356,16 +1363,19 @@ function updateChainsaw(dt) {
       }
     } else {
       near.hp -= 24 * G.upg.sawPower;
+      near.sawProgress = clamp(near.sawProgress + 0.19 * G.upg.sawPower * (near.isBoss ? 0.25 : 1.0), 0, 1);
     }
 
-    near.hurtFlash = 0.12;
-    near.bloodCoat = clamp(near.bloodCoat + 0.25, 0, 1);
-    near.z = Math.max(near.attackZ + 0.15, near.z + 0.08); // holds enemy back while grinding!
-    burstBlood(mx, my, 16, 360);
-    burstGibs(mx, my, 3, 0.8);
-    if (Math.random() < 0.35) lensSplat(0.45, mx, my);
+    near.hurtFlash = 0.14;
+    // Continuous pressurized blood & meat stream spraying from the blade-flesh contact point back toward camera/blade!
+    const sprayDir = Math.atan2(H * 0.85 - cy, W * 0.72 - cx);
+    burstBlood(cx, cy, 20, 440, sprayDir, 1.35);
+    burstGibs(cx, cy, 4, 0.95, sprayDir);
+    addFloorPool(near.lane, near.z, 0.65);
+    if (Math.random() < 0.42) lensSplat(0.45, cx, cy);
+    G.hitMarker = { t: 0.12, col: '#ff3838', crit: false, x: cx, y: cy };
 
-    if (near.hp <= 0) {
+    if (near.hp <= 0 || (!near.isBoss && near.sawProgress >= 1.0)) {
       if (near.isBoss) {
         near.hp = 1; near.armor = 0; near.shield = 0;
         G.execPending = near.bossStage === 2 ? 3 : 2;
@@ -1373,164 +1383,149 @@ function updateChainsaw(dt) {
         G.sawActive = false;
         floater('頭目重創!! 連斬 ' + G.execPending + ' 刀處決!!', '#ff2222', 1.3);
       } else {
-        killEnemy(near, rect, 0.08, 0.45, 0.92, 0.48, 'saw', false);
+        G.hitstop = 0.065; G.slowmo = 0.22;
+        const cv = near.sawCutV;
+        killEnemy(near, rect, 0.06, cv, 0.94, cv + 0.03, 'saw', false);
       }
     }
   }
 }
 
-// ---------- Main Update Loop ----------
+// ---------- Main Simulation Step ----------
 function stepSim(rawDt) {
   const dt = Math.min(rawDt, 0.05);
   G.t += dt;
 
-  // Flickering corridor light
   G.flicker = 0.88 + 0.12 * Math.sin(G.t * 17) * Math.sin(G.t * 3.7);
   if (Math.sin(G.t * 11.3) > 0.96) G.flicker *= 0.45;
-
   if (G.paTimer > 0) G.paTimer -= dt;
   if (G.paCooldown > 0) G.paCooldown -= dt;
   if (G.wipeFlash > 0) G.wipeFlash = Math.max(0, G.wipeFlash - dt * 2.5);
+  if (G.hitMarker.t > 0) G.hitMarker.t = Math.max(0, G.hitMarker.t - dt);
 
   if (G.mode === 'intro') {
     G.introTimer -= dt;
     G.walkBob += dt * 5;
-    if (G.introTimer <= 0) {
-      G.mode = 'play';
-      startWave(0);
-    }
+    if (G.introTimer <= 0) { G.mode = 'play'; startWave(0); }
     return;
   }
-
   if (G.mode !== 'play') return;
 
-  // Hitstop & Slow-motion
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
-  if (G.slowmo > 0) {
-    G.slowmo = Math.max(0, G.slowmo - dt);
-    G.timeScale = 0.26;
-  } else {
-    G.timeScale = lerp(G.timeScale, 1.0, Math.min(1, dt * 12));
-  }
+  if (G.slowmo > 0) { G.slowmo = Math.max(0, G.slowmo - dt); G.timeScale = 0.26; }
+  else G.timeScale = lerp(G.timeScale, 1.0, Math.min(1, dt * 12));
   const sdt = dt * G.timeScale;
 
-  G.walkBob += sdt * 3.8;
-  if (G.comboTimer > 0) {
-    G.comboTimer -= dt;
-    if (G.comboTimer <= 0) G.combo = 0;
-  }
+  G.walkBob += sdt * 3.6;
+  if (G.comboTimer > 0) { G.comboTimer -= dt; if (G.comboTimer <= 0) G.combo = 0; }
+  if (G.shells < G.maxShells) { G.shellReloadT -= dt; if (G.shellReloadT <= 0) { G.shells++; G.shellReloadT = 2.4; } }
 
-  // Shotgun passive reload
-  if (G.shells < G.maxShells) {
-    G.shellReloadT -= dt;
-    if (G.shellReloadT <= 0) {
-      G.shells++;
-      G.shellReloadT = 2.4;
-    }
-  }
-
-  // Weapon anim decay
   G.wepAnim = Math.max(0, G.wepAnim - dt * 5.2);
   G.wepRecoil = Math.max(0, G.wepRecoil - dt * 4.5);
   G.muzzleFlash = Math.max(0, G.muzzleFlash - dt * 11);
   G.redFlash = Math.max(0, G.redFlash - dt * 2.4);
   G.whiteFlash = Math.max(0, G.whiteFlash - dt * 4.2);
 
-  // Camera shake
+  // Smart mobile-friendly reticle auto-assist when user hasn't manually aimed recently
+  if (G.manualAimT > 0) G.manualAimT -= dt;
+  else if (G.enemies.length > 0) {
+    const nearest = [...G.enemies].sort((a, b) => a.z - b.z)[0];
+    const rc = projectEnemy(nearest);
+    G.aimX = lerp(G.aimX, rc.cx, Math.min(1, dt * 6));
+    G.aimY = lerp(G.aimY, rc.top + rc.h * 0.36, Math.min(1, dt * 6));
+  }
+
   if (G.shake > 0.1) {
     G.shakeX = rnd(-G.shake, G.shake);
     G.shakeY = rnd(-G.shake, G.shake);
     G.shake *= Math.pow(0.015, dt);
   } else { G.shake = 0; G.shakeX = 0; G.shakeY = 0; }
 
-  // Wave spawning
+  // Wave spawns
   G.waveTimer += sdt;
   let allSpawned = true;
   for (const s of G.pendingSpawns) {
     if (!s.done) {
       allSpawned = false;
-      if (G.waveTimer >= s.d) {
-        s.done = true;
-        spawnEnemy(s.type, s.lane, s.ambush || 0);
-      }
+      if (G.waveTimer >= s.d) { s.done = true; spawnEnemy(s.type, s.lane, s.ambush || 0); }
     }
   }
-
-  // Advance wave / sector when cleared
   if (allSpawned && G.enemies.length === 0) {
     const sec = SECTORS[G.sector];
     if (G.waveIdx + 1 < sec.waves.length) {
       startWave(G.waveIdx + 1);
       floater('第 ' + (G.waveIdx + 1) + ' 波敵人逼近!', '#ffe0a0', 0.95);
     } else if (G.sector + 1 < SECTORS.length) {
-      openUpgradeScreen();
-      return;
+      openUpgradeScreen(); return;
     } else {
-      G.mode = 'win';
-      G.sawActive = false;
-      AU.sawUpdate(false, false, false);
+      G.mode = 'win'; G.sawActive = false; AU.sawUpdate(false, false, false, 0);
       showPA('廣播：第七棟已無人能活著阻擋您……歡迎逃出生天。', 6.0);
       return;
     }
   }
 
-  // Chainsaw update
   updateChainsaw(sdt);
 
-  // Update enemies
+  // Update Enemies — Real Step-Synchronized Walking & Hit Reactions!
   for (const e of G.enemies) {
     e.hurtFlash = Math.max(0, e.hurtFlash - dt);
-    e.bobT += sdt * (e.crawling ? 8.5 : (e.state === 'run' ? 6.8 : 2.5));
-    e.bobX = Math.sin(e.bobT) * (e.crawling ? 1.4 : 0.7);
-    e.bobY = Math.abs(Math.cos(e.bobT));
+    e.muzzleLit = Math.max(0, e.muzzleLit - dt * 7.5);
+    e.recoilPitch = lerp(e.recoilPitch, 0, Math.min(1, dt * 8));
+    e.recoilX = lerp(e.recoilX, 0, Math.min(1, dt * 9));
+    e.headSnap = lerp(e.headSnap, 0, Math.min(1, dt * 10));
+    e.convulse = Math.max(0, e.convulse - dt * 6);
 
-    // Side cell-door ambush slide-in
+    // Physical knockback deceleration
+    if (e.knockVel > 0.05) {
+      e.z += e.knockVel * sdt;
+      e.knockVel *= Math.pow(0.012, sdt);
+    } else e.knockVel = 0;
+
+    // Side cell-door ambush or occasional tactical side-step!
     if (e.ambushT > 0) {
       e.ambushT = Math.max(0, e.ambushT - sdt);
       e.lane = lerp(e.lane, e.targetLane, Math.min(1, sdt * 6.5));
     } else {
-      e.lane = lerp(e.lane, e.targetLane, Math.min(1, sdt * 1.2));
+      e.lane = lerp(e.lane, e.targetLane, Math.min(1, sdt * 2.4));
+      if (e.state === 'run' && !e.isBoss && e.z > 4.2 && e.z < 10.5) {
+        e.sideStepCD -= sdt;
+        if (e.sideStepCD <= 0) {
+          e.sideStepCD = rnd(2.4, 4.2);
+          e.targetLane = clamp(e.targetLane + (Math.random() < 0.5 ? -0.32 : 0.32), -0.62, 0.62);
+        }
+      }
     }
 
-    // Arterial bleeding from severed limbs
     if (e.arterialT > 0) {
       e.arterialT -= sdt;
       if (Math.random() < 0.35) {
         const r = projectEnemy(e);
-        burstBlood(r.cx + e.lostArm * r.w * 0.25, r.top + r.h * (e.crawling ? 0.85 : 0.35), 2, 180);
+        burstBlood(r.cx + e.lostArm * r.w * 0.24, r.top + r.h * (e.crawling ? 0.85 : 0.34), 2, 180);
       }
     }
     if (e.crawling) {
       e.crawlBloodT -= sdt;
-      if (e.crawlBloodT <= 0) {
-        e.crawlBloodT = 0.45;
-        addFloorPool(e.lane, e.z, rnd(0.35, 0.55));
-      }
+      if (e.crawlBloodT <= 0) { e.crawlBloodT = 0.45; addFloorPool(e.lane, e.z, rnd(0.35, 0.55)); }
     }
 
-    // Thrower projectile attack
     if (e.throws && e.state === 'run' && e.z > 4.2 && e.z < 11.5) {
       e.throwCD -= sdt;
       if (e.throwCD <= 0) {
         e.throwCD = rnd(3.2, 4.4);
         const r = projectEnemy(e);
-        G.projectiles.push({
-          z: e.z, lane: e.lane, yNorm: 0.40,
-          sx: r.cx, sy: r.top + r.h * 0.3, rot: 0, dmg: 10
-        });
+        G.projectiles.push({ z: e.z, lane: e.lane, sx: r.cx, sy: r.top + r.h * 0.3, rot: 0, dmg: 10 });
         AU.whoosh();
       }
     }
+
+    const gait = GAITS[e.crawling ? 'crawl' : e.gaitKey] || GAITS.shamble;
+    const pinnedBySaw = (G.sawTargetId === e.id && G.sawGrinding);
 
     if (e.state === 'stagger') {
       e.stateT -= sdt;
       if (e.stateT <= 0) {
         e.state = 'run';
-        if (e.isBoss && G.execPending > 0) {
-          // If player didn't finish execution in time, boss recovers slightly
-          e.hp = Math.round(e.maxHp * 0.15);
-          G.execPending = 0;
-        }
+        if (e.isBoss && G.execPending > 0) { e.hp = Math.round(e.maxHp * 0.15); G.execPending = 0; }
       }
     } else if (e.state === 'recover') {
       e.stateT -= sdt;
@@ -1538,28 +1533,33 @@ function stepSim(rawDt) {
     } else if (e.state === 'windup') {
       e.stateT -= sdt;
       if (e.stateT <= 0) {
-        // Enemy strikes player!
         G.hp = Math.max(0, G.hp - e.dmg);
-        G.redFlash = 0.85;
-        G.shake = 20 * U;
-        G.combo = 0;
-        AU.hurt();
-        lensSplat(0.85);
-        e.state = 'recover';
-        e.stateT = e.isBoss ? 1.0 : 0.85;
-        e.z += 0.55;
+        G.redFlash = 0.85; G.shake = 20 * U; G.combo = 0;
+        AU.hurt(); lensSplat(0.85);
+        e.state = 'recover'; e.stateT = e.isBoss ? 1.0 : 0.85; e.z += 0.55;
         if (G.hp <= 0) {
-          G.mode = 'dead';
-          G.sawActive = false;
-          AU.sawUpdate(false, false, false);
+          G.mode = 'dead'; G.sawActive = false; AU.sawUpdate(false, false, false, 0);
           showPA('廣播：又一位受刑人未能通過體能測驗，請清潔機器人收屍。', 5.0);
           return;
         }
       }
-    } else {
-      // Advance down corridor
-      const rush = (e.charges && e.z < 6.5) ? 1.38 : 1.0;
-      e.z -= e.speed * rush * sdt;
+    } else if (!pinnedBySaw) {
+      // REAL STEP-SYNCHRONIZED WALK PROPULSION (no linear floor sliding!)
+      const rush = (e.charges && e.z < 6.8) ? 1.32 : 1.0;
+      const limpSlow = e.limping ? 0.72 : 1.0;
+      e.walkPhase += sdt * gait.freq * rush * limpSlow;
+      // Foot-plant detection (each zero-crossing of sin(walkPhase) = heel strike!)
+      const stepSign = Math.sin(e.walkPhase) >= 0 ? 1 : -1;
+      if (stepSign !== e.prevStepSign) {
+        e.prevStepSign = stepSign;
+        if (gait.stomp > 0 && e.z < 8.5) {
+          G.shake = Math.max(G.shake, gait.stomp * (6.5 / e.z) * 4 * U);
+          AU.stomp(clamp(gait.stomp * 0.25 * (6 / e.z), 0.05, 0.28));
+        }
+      }
+      // Forward z-velocity surges during each stance push-off and pauses briefly at foot plant!
+      const stridePulse = 0.28 + 1.44 * Math.pow(Math.abs(Math.sin(e.walkPhase)), 1.5);
+      e.z -= e.speed * rush * limpSlow * stridePulse * sdt;
       if (e.z <= e.attackZ) {
         e.z = e.attackZ;
         e.state = 'windup';
@@ -1572,96 +1572,53 @@ function stepSim(rawDt) {
   // Update thrown projectiles
   for (let i = G.projectiles.length - 1; i >= 0; i--) {
     const pr = G.projectiles[i];
-    pr.z -= 7.2 * sdt;
-    pr.rot += 16 * sdt;
+    pr.z -= 7.2 * sdt; pr.rot += 16 * sdt;
     const laneSpread = (W * (PORT ? 0.34 : 0.30)) * (2.6 / Math.max(1.0, pr.z));
     pr.sx = VPX + pr.lane * laneSpread;
     pr.sy = VPY + (H * 0.14) * (2.2 / Math.max(1.0, pr.z));
     if (pr.z <= 1.05) {
       G.projectiles.splice(i, 1);
       G.hp = Math.max(0, G.hp - pr.dmg);
-      G.redFlash = 0.65;
-      G.shake = 14 * U;
-      AU.hurt();
-      lensSplat(0.5);
+      G.redFlash = 0.65; G.shake = 14 * U; AU.hurt(); lensSplat(0.5);
       if (G.hp <= 0) { G.mode = 'dead'; return; }
     }
   }
 
-  // Update severed halves
+  // Update halves, gibs, particles, tracers, wallImpacts
   for (let i = G.halves.length - 1; i >= 0; i--) {
-    const h = G.halves[i];
-    h.t += sdt;
+    const h = G.halves[i]; h.t += sdt;
     if (h.t >= h.delay) {
-      h.x += h.vx * sdt;
-      h.y += h.vy * sdt;
-      h.vy += h.grav * sdt;
-      h.rot += h.vrot * sdt;
-      if (h.y > h.floorY + h.h * 0.1) {
-        h.y = h.floorY + h.h * 0.1;
-        h.vy *= -0.18;
-        h.vx *= 0.65;
-        h.vrot *= 0.5;
-      }
+      h.x += h.vx * sdt; h.y += h.vy * sdt; h.vy += h.grav * sdt; h.rot += h.vrot * sdt;
+      if (h.y > h.floorY + h.h * 0.1) { h.y = h.floorY + h.h * 0.1; h.vy *= -0.18; h.vx *= 0.65; h.vrot *= 0.5; }
     }
-    // Pulsing systolic arterial spray from cut line!
     if (h.arterialT > 0) {
       h.arterialT -= sdt;
-      const pulse = Math.sin(h.t * 26) > 0.25;
-      if (pulse && Math.random() < 0.45) {
-        const mx = h.x + ((h.cut[0] + h.cut[2]) * 0.5 - 0.5) * h.w;
-        const my = h.y + ((h.cut[1] + h.cut[3]) * 0.5 - 0.5) * h.h;
-        burstBlood(mx, my, 2, 220);
+      if (Math.sin(h.t * 26) > 0.25 && Math.random() < 0.45) {
+        burstBlood(h.x + ((h.cut[0] + h.cut[2]) * 0.5 - 0.5) * h.w, h.y + ((h.cut[1] + h.cut[3]) * 0.5 - 0.5) * h.h, 2, 220);
       }
     }
     if (h.t >= h.life) G.halves.splice(i, 1);
   }
-
-  // Update gibs
   for (let i = G.gibs.length - 1; i >= 0; i--) {
-    const gb = G.gibs[i];
-    gb.t += sdt;
-    gb.x += gb.vx * sdt;
-    gb.y += gb.vy * sdt;
-    gb.vy += 820 * U * sdt;
-    gb.rot += gb.vrot * sdt;
+    const gb = G.gibs[i]; gb.t += sdt; gb.x += gb.vx * sdt; gb.y += gb.vy * sdt; gb.vy += 820 * U * sdt; gb.rot += gb.vrot * sdt;
     if (gb.y > H * 0.92) { gb.y = H * 0.92; gb.vy *= -0.28; gb.vx *= 0.7; }
     if (gb.t >= gb.life) G.gibs.splice(i, 1);
   }
-
-  // Update particles
   for (let i = G.particles.length - 1; i >= 0; i--) {
-    const p = G.particles[i];
-    p.t += sdt;
-    p.x += p.vx * sdt;
-    p.y += p.vy * sdt;
-    p.vy += p.grav * sdt;
+    const p = G.particles[i]; p.t += sdt; p.x += p.vx * sdt; p.y += p.vy * sdt; p.vy += p.grav * sdt;
     if (p.t >= p.life) G.particles.splice(i, 1);
   }
-
-  // Update pools & wall drips
+  for (let i = G.tracers.length - 1; i >= 0; i--) {
+    G.tracers[i].t += dt; if (G.tracers[i].t >= G.tracers[i].life) G.tracers.splice(i, 1);
+  }
+  for (let i = G.wallImpacts.length - 1; i >= 0; i--) {
+    G.wallImpacts[i].t += dt; if (G.wallImpacts[i].t >= G.wallImpacts[i].life) G.wallImpacts.splice(i, 1);
+  }
   for (const fp of G.floorPools) fp.r = lerp(fp.r, fp.targetR, Math.min(1, sdt * 2.2));
   for (const ws of G.wallSplats) ws.drip = Math.min(ws.maxDrip, ws.drip + sdt * 10);
-
-  // Update slash trails & floaters
-  for (let i = G.slashTrails.length - 1; i >= 0; i--) {
-    G.slashTrails[i].t += dt;
-    if (G.slashTrails[i].t >= G.slashTrails[i].life) G.slashTrails.splice(i, 1);
-  }
-  for (let i = G.floaters.length - 1; i >= 0; i--) {
-    const fl = G.floaters[i];
-    fl.t += dt;
-    fl.y += fl.vy * dt;
-    if (fl.t >= fl.life) G.floaters.splice(i, 1);
-  }
-
-  // Update lens blood drips
-  for (let i = G.lensBlobs.length - 1; i >= 0; i--) {
-    const b = G.lensBlobs[i];
-    b.t += dt;
-    if (b.t > b.wait) b.drip += b.speed * dt;
-    if (b.t >= b.life) G.lensBlobs.splice(i, 1);
-  }
+  for (let i = G.slashTrails.length - 1; i >= 0; i--) { G.slashTrails[i].t += dt; if (G.slashTrails[i].t >= G.slashTrails[i].life) G.slashTrails.splice(i, 1); }
+  for (let i = G.floaters.length - 1; i >= 0; i--) { const fl = G.floaters[i]; fl.t += dt; fl.y += fl.vy * dt; if (fl.t >= fl.life) G.floaters.splice(i, 1); }
+  for (let i = G.lensBlobs.length - 1; i >= 0; i--) { const b = G.lensBlobs[i]; b.t += dt; if (b.t > b.wait) b.drip += b.speed * dt; if (b.t >= b.life) G.lensBlobs.splice(i, 1); }
   G.lensCoverage = Math.max(0, G.lensCoverage - dt * 0.008);
 }
 
@@ -1671,48 +1628,31 @@ function render() {
   ctx.fillStyle = '#050404';
   ctx.fillRect(0, 0, W, H);
 
-  // Camera shake & subtle breathing bob
-  const bobX = Math.sin(G.walkBob * 0.5) * 4 * U;
-  const bobY = Math.cos(G.walkBob) * 3.5 * U;
+  const bobX = Math.sin(G.walkBob * 0.5) * 3.5 * U;
+  const bobY = Math.cos(G.walkBob) * 3.0 * U;
   ctx.translate(G.shakeX + bobX, G.shakeY + bobY);
 
-  // 1. Photorealistic Corridor Backdrop with dynamic zoom/flicker
   drawCorridor();
-
-  // 2. Environmental Blood Pools & Wall Splatters
   drawEnvBlood();
-
-  // 3. Severed Corpse Halves (behind/around live enemies)
+  drawWallImpacts();
   drawHalves();
 
-  // 4. Live Enemies sorted far-to-near
   const sorted = [...G.enemies].sort((a, b) => b.z - a.z);
-  for (const e of sorted) drawEnemy(e);
+  for (const e of sorted) drawRiggedEnemy(e);
 
-  // 5. Thrown Shiv Projectiles
   drawProjectiles();
-
-  // 6. Blood Particles, Mist & Gibs
+  drawTracers();
   drawParticlesAndGibs();
-
-  // 7. Slash Arc Trails
   drawSlashTrails();
-
-  // 8. First-Person Weapon Viewmodel (with progressive blood coating!)
   if (G.mode === 'play' || G.mode === 'intro') drawWeapon();
 
   ctx.restore();
 
-  // 9. Screen-space Camera Lens Blood & Drips
   drawLensBlood();
-
-  // 10. Damage / Muzzle / Slow-mo Vignette Overlays
   drawScreenFX();
-
-  // 11. Floating Kill Callouts
+  if (G.mode === 'play') drawReticleAndHitMarker();
   drawFloaters();
 
-  // 12. Mode-specific UI / HUD
   if (G.mode === 'title') drawTitle();
   else if (G.mode === 'intro') { drawHUD(); drawSectorIntro(); }
   else if (G.mode === 'play') drawHUD();
@@ -1725,103 +1665,76 @@ function drawCorridor() {
   const bg = IMG[sec.bg];
   const zoom = 1.06 + (G.slowmo > 0 ? 0.05 : 0) + G.wepRecoil * 0.03;
   if (bg && bg.complete && bg.width > 0) {
-    // Cover-fit maintaining aspect ratio around vanishing point
     const sc = Math.max(W / bg.width, H / bg.height) * zoom;
     const dw = bg.width * sc, dh = bg.height * sc;
     ctx.drawImage(bg, (W - dw) * 0.5, (H - dh) * 0.5, dw, dh);
   }
-  // Sector atmosphere tint & overhead flickering light
   ctx.fillStyle = sec.tint;
   ctx.fillRect(-30, -30, W + 60, H + 60);
 
-  // Overhead flickering volumetric cone
   const gr = ctx.createRadialGradient(VPX, VPY * 0.55, 10, VPX, VPY * 0.9, Math.max(W, H) * 0.65);
   gr.addColorStop(0, sec.lightCol);
   gr.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.save();
-  ctx.globalAlpha = G.flicker;
-  ctx.fillStyle = gr;
-  ctx.fillRect(0, 0, W, H);
-  ctx.restore();
+  ctx.save(); ctx.globalAlpha = G.flicker; ctx.fillStyle = gr; ctx.fillRect(0, 0, W, H); ctx.restore();
 
-  // Red alarm strobe in Sector 4
   if (sec.alarm) {
     const pulse = 0.5 + 0.5 * Math.sin(G.t * 6.5);
     ctx.fillStyle = 'rgba(180, 10, 10,' + (0.06 + pulse * 0.14).toFixed(3) + ')';
     ctx.fillRect(0, 0, W, H);
   }
-
-  // Subtle depth darkness at edges
   const vig = ctx.createRadialGradient(VPX, VPY, Math.min(W, H) * 0.22, VPX, VPY, Math.max(W, H) * 0.78);
-  vig.addColorStop(0, 'rgba(0,0,0,0)');
-  vig.addColorStop(1, 'rgba(0,0,0,0.62)');
-  ctx.fillStyle = vig;
-  ctx.fillRect(-30, -30, W + 60, H + 60);
+  vig.addColorStop(0, 'rgba(0,0,0,0)'); vig.addColorStop(1, 'rgba(0,0,0,0.62)');
+  ctx.fillStyle = vig; ctx.fillRect(-30, -30, W + 60, H + 60);
 }
 
 function drawEnvBlood() {
-  // Floor blood pools
   for (const fp of G.floorPools) {
     const z = fp.z;
-    const laneSpread = (W * (PORT ? 0.34 : 0.30)) * (2.6 / z);
-    const x = VPX + fp.lane * laneSpread;
+    const x = VPX + fp.lane * (W * (PORT ? 0.34 : 0.30)) * (2.6 / z);
     const y = VPY + (H * 0.54) * (2.15 / z);
-    const rx = (fp.r * 95 * U) * (2.6 / z);
-    const ry = rx * 0.26;
-    ctx.save();
-    ctx.globalAlpha = fp.alpha;
+    const rx = (fp.r * 95 * U) * (2.6 / z), ry = rx * 0.26;
+    ctx.save(); ctx.globalAlpha = fp.alpha;
     const g = ctx.createRadialGradient(x, y, rx * 0.1, x, y, rx);
-    g.addColorStop(0, '#3a0204');
-    g.addColorStop(0.7, '#640407');
-    g.addColorStop(1, 'rgba(50,2,3,0)');
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
-    // Wet floor reflection sheen
-    ctx.fillStyle = 'rgba(255, 190, 190, 0.15)';
-    ctx.beginPath(); ctx.ellipse(x - rx * 0.2, y - ry * 0.2, rx * 0.35, ry * 0.22, 0, 0, TAU); ctx.fill();
+    g.addColorStop(0, '#3a0204'); g.addColorStop(0.7, '#640407'); g.addColorStop(1, 'rgba(50,2,3,0)');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(x, y, rx, ry, 0, 0, TAU); ctx.fill();
     ctx.restore();
   }
-  // Wall splatters & drips
   for (const ws of G.wallSplats) {
     const z = ws.z;
     const wx = VPX + ws.side * (W * 0.42) * (2.6 / Math.max(1.8, z));
-    const wy = H * ws.yNorm;
-    const r = ws.r * U * (2.4 / z);
-    ctx.save();
-    ctx.globalAlpha = ws.alpha * 0.72;
-    ctx.fillStyle = '#5c0406';
-    ctx.beginPath(); ctx.ellipse(wx, wy, r * 0.45, r * 0.85, 0, 0, TAU); ctx.fill();
-    ctx.strokeStyle = '#480305';
-    ctx.lineWidth = Math.max(2, r * 0.16);
-    ctx.lineCap = 'round';
+    const wy = H * ws.yNorm, r = ws.r * U * (2.4 / z);
+    ctx.save(); ctx.globalAlpha = ws.alpha * 0.72;
+    ctx.fillStyle = '#5c0406'; ctx.beginPath(); ctx.ellipse(wx, wy, r * 0.45, r * 0.85, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = '#480305'; ctx.lineWidth = Math.max(2, r * 0.16); ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx, wy + ws.drip * U * (2.2 / z)); ctx.stroke();
     ctx.restore();
   }
 }
 
+function drawWallImpacts() {
+  for (const wi of G.wallImpacts) {
+    const a = clamp(1 - wi.t / wi.life, 0, 1);
+    ctx.save(); ctx.globalAlpha = a * 0.85;
+    ctx.fillStyle = '#111010';
+    ctx.beginPath(); ctx.arc(wi.x, wi.y, wi.r, 0, TAU); ctx.fill();
+    ctx.strokeStyle = 'rgba(170, 165, 155, 0.55)'; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(wi.x, wi.y, wi.r * 1.6, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+}
+
 function drawGoreCrossSection(g, x1, y1, x2, y2, thickness) {
-  // Draws realistic exposed muscle + arterial core + ivory bone cross-section along cut edge!
   const mx = (x1 + x2) * 0.5, my = (y1 + y2) * 0.5;
   const ang = Math.atan2(y2 - y1, x2 - x1);
   const len = Math.hypot(x2 - x1, y2 - y1);
   if (len < 4) return;
   g.save();
-  g.translate(mx, my);
-  g.rotate(ang);
-  // Dark outer muscle rim
-  g.fillStyle = '#3c0204';
-  g.beginPath(); g.ellipse(0, 0, len * 0.5, thickness, 0, 0, TAU); g.fill();
-  // Vivid crimson raw flesh core
-  g.fillStyle = '#9e090c';
-  g.beginPath(); g.ellipse(0, 0, len * 0.44, thickness * 0.72, 0, 0, TAU); g.fill();
-  // Wet glistening highlight
-  g.fillStyle = 'rgba(255, 160, 155, 0.38)';
-  g.beginPath(); g.ellipse(-len * 0.1, -thickness * 0.15, len * 0.28, thickness * 0.24, 0, 0, TAU); g.fill();
-  // Ivory spine/bone cross-section oval at center
-  g.fillStyle = '#e8dcc4';
-  g.beginPath(); g.ellipse(0, 0, Math.min(len * 0.13, thickness * 1.1), thickness * 0.52, 0, 0, TAU); g.fill();
-  g.fillStyle = '#7a1212';
-  g.beginPath(); g.arc(0, 0, thickness * 0.22, 0, TAU); g.fill();
+  g.translate(mx, my); g.rotate(ang);
+  g.fillStyle = '#3c0204'; g.beginPath(); g.ellipse(0, 0, len * 0.5, thickness, 0, 0, TAU); g.fill();
+  g.fillStyle = '#9e090c'; g.beginPath(); g.ellipse(0, 0, len * 0.44, thickness * 0.72, 0, 0, TAU); g.fill();
+  g.fillStyle = 'rgba(255, 160, 155, 0.38)'; g.beginPath(); g.ellipse(-len * 0.1, -thickness * 0.15, len * 0.28, thickness * 0.24, 0, 0, TAU); g.fill();
+  g.fillStyle = '#e8dcc4'; g.beginPath(); g.ellipse(0, 0, Math.min(len * 0.13, thickness * 1.1), thickness * 0.52, 0, 0, TAU); g.fill();
+  g.fillStyle = '#7a1212'; g.beginPath(); g.arc(0, 0, thickness * 0.22, 0, TAU); g.fill();
   g.restore();
 }
 
@@ -1830,176 +1743,242 @@ function drawHalves() {
     const im = IMG[h.img];
     if (!im || !im.complete) continue;
     const alpha = clamp(1 - Math.max(0, h.t - (h.life - 0.5)) / 0.5, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = alpha;
-    ctx.translate(h.x, h.y);
-    ctx.rotate(h.rot);
-
-    // Build clip polygon in local sprite space [-w/2..w/2, -h/2..h/2]
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.translate(h.x, h.y); ctx.rotate(h.rot);
     ctx.save();
     ctx.beginPath();
     for (let i = 0; i < h.clip.length; i++) {
-      const px = (h.clip[i][0] - 0.5) * h.w;
-      const py = (h.clip[i][1] - 0.5) * h.h;
+      const px = (h.clip[i][0] - 0.5) * h.w, py = (h.clip[i][1] - 0.5) * h.h;
       if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
     }
-    ctx.closePath();
-    ctx.clip();
+    ctx.closePath(); ctx.clip();
     ctx.drawImage(im, -h.w * 0.5, -h.h * 0.5, h.w, h.h);
     ctx.restore();
-
-    // Clamp exposed gore cross-section strictly inside the character's anatomical body width!
     const avgV = (h.cut[1] + h.cut[3]) * 0.5;
     const padU = avgV < 0.24 ? 0.37 : 0.28;
-    const cu1 = clamp(h.cut[0], padU, 1 - padU);
-    const cu2 = clamp(h.cut[2], padU, 1 - padU);
-    const cx1 = (cu1 - 0.5) * h.w, cy1 = (h.cut[1] - 0.5) * h.h;
-    const cx2 = (cu2 - 0.5) * h.w, cy2 = (h.cut[3] - 0.5) * h.h;
-    drawGoreCrossSection(ctx, cx1, cy1, cx2, cy2, Math.max(4, h.w * 0.038));
-
+    const cu1 = clamp(h.cut[0], padU, 1 - padU), cu2 = clamp(h.cut[2], padU, 1 - padU);
+    drawGoreCrossSection(ctx, (cu1 - 0.5) * h.w, (h.cut[1] - 0.5) * h.h, (cu2 - 0.5) * h.w, (h.cut[3] - 0.5) * h.h, Math.max(4, h.w * 0.038));
     ctx.restore();
   }
 }
 
-function drawEnemy(e) {
+// ============================================================
+// ARTICULATED 8-PART SKELETAL ENEMY RENDERER (REAL WALKING!)
+// ============================================================
+function drawPart(im, part, dw, dh, ox, oy, rot, sx, sy) {
+  const sw = (part.u1 - part.u0) * im.width;
+  const sh = (part.v1 - part.v0) * im.height;
+  const srcX = part.u0 * im.width;
+  const srcY = part.v0 * im.height;
+  const pw = (part.u1 - part.u0) * dw;
+  const ph = (part.v1 - part.v0) * dh;
+  // Pivot in local sprite space [-dw/2..dw/2, -dh/2..dh/2]
+  const pivX = (part.px - 0.5) * dw;
+  const pivY = (part.py - 0.5) * dh;
+  const drawOffX = (part.u0 - part.px) * dw;
+  const drawOffY = (part.v0 - part.py) * dh;
+
+  ctx.save();
+  ctx.translate(pivX + ox, pivY + oy);
+  ctx.rotate(rot);
+  ctx.scale(sx, sy);
+  ctx.drawImage(im, srcX, srcY, sw, sh, drawOffX, drawOffY, pw, ph);
+  ctx.restore();
+}
+
+function drawRiggedEnemy(e) {
   const im = IMG[e.img];
-  if (!im || !im.complete) return;
+  if (!im || !im.complete || !im.width) return;
+  const rig = RIGS[e.img] || RIGS.e_inmate;
+  const gait = GAITS[e.crawling ? 'crawl' : e.gaitKey] || GAITS.shamble;
   const r = projectEnemy(e);
+  const dw = r.w, dh = r.fullH;
 
-  // Contact shadow on wet corridor floor
+  // Walk cycle phase components
+  const ph = e.walkPhase;
+  const sinP = Math.sin(ph);
+  const cosP = Math.cos(ph);
+  const limpMultL = (e.limping || gait.limpAsym > 0) ? 1.25 : 1.0;
+  const limpMultR = (e.limping || gait.limpAsym > 0) ? 0.55 : 1.0;
+
+  // Alternating Left vs Right Leg swing (0 when planted on floor, >0 when lifting & stepping forward!)
+  const lSwing = e.state === 'run' ? Math.max(0,  sinP) * limpMultL : 0;
+  const rSwing = e.state === 'run' ? Math.max(0, -sinP) * limpMultR : 0;
+
+  // Per-foot grounded shadows (planted foot has sharp dark shadow; lifted foot has softer smaller shadow beneath!)
   ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.58)';
-  ctx.beginPath();
-  ctx.ellipse(r.cx, r.floorY + 3 * U, r.w * 0.42, r.w * 0.10, 0, 0, TAU);
-  ctx.fill();
-  ctx.restore();
-
-  // Distance fog fade so enemies emerge ominously from the dark corridor
-  const fogAlpha = clamp(1 - (e.z - 4.0) / 14.5, 0.28, 1.0);
-
-  ctx.save();
-  ctx.translate(r.cx, r.top + r.h * 0.5);
-
-  // Aggressive lunge tilt during windup / crawling
-  let tilt = 0;
-  if (e.state === 'windup') tilt = Math.sin(G.t * 36) * 0.07;
-  else if (e.state === 'stagger') tilt = -0.14;
-  else if (e.crawling) tilt = Math.sin(e.bobT) * 0.09;
-  ctx.rotate(tilt);
-
-  // Scale slightly forward during windup lunge
-  const lunge = e.state === 'windup' ? 1.06 : 1.0;
-  ctx.scale(lunge, lunge);
-  ctx.globalAlpha = fogAlpha;
-
-  // Draw sprite (clipped for crawler or missing arm!)
-  ctx.save();
-  if (e.crawling) {
-    // Clip to upper torso (0..0.56) and render bloody waist cross-section
-    ctx.beginPath();
-    ctx.rect(-r.w * 0.55, -r.h * 0.55, r.w * 1.1, r.h * 1.02);
-    ctx.clip();
-    ctx.drawImage(im, -r.w * 0.5, -r.h * 0.5, r.w, r.fullH);
-  } else if (e.lostArm !== 0) {
-    // Clip off the severed arm side!
-    ctx.beginPath();
-    if (e.lostArm < 0) ctx.rect(-r.w * 0.22, -r.h * 0.55, r.w * 0.8, r.h * 1.1);
-    else ctx.rect(-r.w * 0.58, -r.h * 0.55, r.w * 0.8, r.h * 1.1);
-    ctx.clip();
-    ctx.drawImage(im, -r.w * 0.5, -r.h * 0.5, r.w, r.h);
+  if (!e.crawling) {
+    const lFootX = r.cx + (rig.lShin.px - 0.5) * dw;
+    const rFootX = r.cx + (rig.rShin.px - 0.5) * dw;
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.62 - lSwing * 0.30).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(lFootX, r.floorY + 2 * U, dw * (0.20 - lSwing * 0.04), dw * 0.055, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(0,0,0,' + (0.62 - rSwing * 0.30).toFixed(2) + ')';
+    ctx.beginPath(); ctx.ellipse(rFootX, r.floorY + 2 * U, dw * (0.20 - rSwing * 0.04), dw * 0.055, 0, 0, TAU); ctx.fill();
   } else {
-    ctx.drawImage(im, -r.w * 0.5, -r.h * 0.5, r.w, r.h);
-  }
-
-  // Persistent slash wounds on enemy body
-  for (const w of e.wounds) {
-    const wx1 = (w.u1 - 0.5) * r.w, wy1 = (w.v1 - 0.5) * r.h;
-    const wx2 = (w.u2 - 0.5) * r.w, wy2 = (w.v2 - 0.5) * r.h;
-    ctx.strokeStyle = '#620305';
-    ctx.lineWidth = Math.max(3, r.w * 0.036);
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(wx1, wy1); ctx.lineTo(wx2, wy2); ctx.stroke();
-    ctx.strokeStyle = '#c81014';
-    ctx.lineWidth = Math.max(1.5, r.w * 0.015);
-    ctx.beginPath(); ctx.moveTo(wx1, wy1); ctx.lineTo(wx2, wy2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,0.58)';
+    ctx.beginPath(); ctx.ellipse(r.cx, r.floorY + 2 * U, dw * 0.38, dw * 0.09, 0, 0, TAU); ctx.fill();
   }
   ctx.restore();
 
-  // Exposed gore stump on crawler waist or severed arm!
+  // Body weight shift, stride bob, recoil & convulsion!
+  const convX = e.convulse > 0 ? Math.sin(G.t * 85) * dw * 0.045 * e.convulse : 0;
+  const convY = e.convulse > 0 ? Math.cos(G.t * 72) * dh * 0.025 * e.convulse : 0;
+  const weightX = (e.state === 'run' ? -sinP * gait.weightX * dw : 0) + e.recoilX * dw * 0.35 + convX;
+  // Double-frequency vertical stride bob (drops at heel strike, rises at mid-stance)
+  const strideY = (e.state === 'run' ? -Math.abs(sinP) * dh * 0.032 : 0) + convY;
+  const hipRoll = (e.state === 'run' ? sinP * gait.hipRoll : 0) + e.recoilX * 0.35 + (e.state === 'stagger' ? -0.15 : 0);
+  // Backward recoil squash when blasted by shotgun!
+  const recoilScaleY = 1.0 - e.recoilPitch * 0.14;
+  const fogAlpha = clamp(1 - (e.z - 4.0) / 14.5, 0.32, 1.0);
+
+  ctx.save();
+  ctx.globalAlpha = fogAlpha;
+  ctx.translate(r.cx + weightX, (e.crawling ? r.top + r.h * 0.72 : r.top + dh * 0.5) + strideY);
+  ctx.scale(1.0 + e.recoilPitch * 0.05, recoilScaleY);
+
+  // ===== 1. LEGS (2-segment Thigh + Shin/Boot, alternating lift & perspective scale!) =====
+  if (!e.crawling) {
+    // Draw rear/planted leg first, stepping/lifted leg in front for true 3D depth!
+    const drawLeg = (thigh, shin, swing, sideSign) => {
+      const liftY = -swing * gait.lift * dh;
+      const thighScale = 1.0 + swing * gait.strideScale;
+      const thighRot = sideSign * (-0.04 - swing * 0.14) + hipRoll * 0.35;
+      // Knee bends & shin lifts noticeably off the floor during swing!
+      const shinLiftY = liftY * 1.18;
+      const shinScale = 1.0 + swing * (gait.strideScale * 1.25);
+      const shinRot = sideSign * (0.03 + swing * 0.10);
+      drawPart(im, thigh, dw, dh, -weightX * 0.45, liftY * 0.55, thighRot, thighScale, thighScale);
+      drawPart(im, shin,  dw, dh, -weightX * 0.65 + sideSign * swing * dw * 0.03, shinLiftY, shinRot, shinScale, shinScale);
+    };
+    if (lSwing >= rSwing) {
+      drawLeg(rig.rThigh, rig.rShin, rSwing,  1);
+      drawLeg(rig.lThigh, rig.lShin, lSwing, -1);
+    } else {
+      drawLeg(rig.lThigh, rig.lShin, lSwing, -1);
+      drawLeg(rig.rThigh, rig.rShin, rSwing,  1);
+    }
+  }
+
+  // ===== 2. TORSO (counter-rotates against hips!) =====
+  const torsoRot = -hipRoll * 0.85 + (e.state === 'windup' ? -0.10 : 0) + (e.convulse > 0 ? Math.sin(G.t * 68) * 0.08 : 0);
+  drawPart(im, rig.torso, dw, dh, 0, 0, torsoRot, 1, 1);
+
+  // ===== 3. ARMS (swing opposite to legs, raise high on windup, crawl-reach for crawlers!) =====
+  const windupLift = e.state === 'windup' ? (0.45 + 0.15 * Math.sin(G.t * 28)) : 0;
+  const flail = e.convulse > 0 ? Math.sin(G.t * 58) * 0.42 : 0;
+  if (e.lostArm !== -1) {
+    const lArmFwd = e.crawling ? Math.max(0, sinP) : Math.max(0, -sinP);
+    const lRot = -sinP * gait.armSwing - windupLift + flail - torsoRot * 0.4;
+    const lSc = 1.0 + lArmFwd * (e.crawling ? 0.24 : 0.12);
+    const lOffY = e.crawling ? lArmFwd * dh * 0.06 : -windupLift * dh * 0.022;
+    drawPart(im, rig.lArm, dw, dh, 0, lOffY, lRot, lSc, lSc);
+  }
+  if (e.lostArm !== 1) {
+    const rArmFwd = e.crawling ? Math.max(0, -sinP) : Math.max(0, sinP);
+    const rRot = sinP * gait.armSwing + windupLift * 0.4 - flail - torsoRot * 0.4;
+    const rSc = 1.0 + rArmFwd * (e.crawling ? 0.24 : 0.12);
+    const rOffY = e.crawling ? rArmFwd * dh * 0.08 : 0;
+    drawPart(im, rig.rArm, dw, dh, 0, rOffY, rRot, rSc, rSc);
+  }
+
+  // ===== 4. HEAD (independent neck pivot: lags stride bob, snaps violently when hit!) =====
+  const headRot = Math.sin(ph - 0.55) * gait.headLoll + e.headSnap + (e.convulse > 0 ? Math.cos(G.t * 78) * 0.22 : 0);
+  const headOffY = Math.abs(Math.cos(ph - 0.4)) * dh * 0.012 - e.recoilPitch * dh * 0.04;
+  drawPart(im, rig.head, dw, dh, 0, headOffY, headRot, 1, 1);
+
+  // Exposed gore stump on crawler waist or severed arm
   if (e.crawling) {
-    drawGoreCrossSection(ctx, -r.w * 0.22, r.h * 0.44, r.w * 0.22, r.h * 0.44, Math.max(5, r.w * 0.06));
+    drawGoreCrossSection(ctx, -dw * 0.20, dh * 0.05, dw * 0.20, dh * 0.05, Math.max(5, dw * 0.045));
   } else if (e.lostArm !== 0) {
-    const sx = e.lostArm * r.w * 0.22;
-    drawGoreCrossSection(ctx, sx, -r.h * 0.16, sx, -r.h * 0.02, Math.max(4, r.w * 0.05));
+    const sx = e.lostArm * dw * 0.22;
+    drawGoreCrossSection(ctx, sx, -dh * 0.26, sx, -dh * 0.14, Math.max(4, dw * 0.042));
   }
 
-  // Soft radial hit flash (zero rectangular bounding box!)
+  // Persistent slash wounds
+  for (const w of e.wounds) {
+    const wx1 = (w.u1 - 0.5) * dw, wy1 = (w.v1 - 0.5) * dh;
+    const wx2 = (w.u2 - 0.5) * dw, wy2 = (w.v2 - 0.5) * dh;
+    ctx.strokeStyle = '#520204'; ctx.lineWidth = Math.max(3, dw * 0.036); ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(wx1, wy1); ctx.lineTo(wx2, wy2); ctx.stroke();
+    ctx.strokeStyle = '#d41014'; ctx.lineWidth = Math.max(1.5, dw * 0.015);
+    ctx.beginPath(); ctx.moveTo(wx1, wy1); ctx.lineTo(wx2, wy2); ctx.stroke();
+  }
+
+  // Deepening Chainsaw Contact Gash!
+  if (e.sawProgress > 0.02) {
+    const gy = (e.sawCutV - 0.5) * dh;
+    const halfSpan = dw * 0.25 * e.sawProgress;
+    drawGoreCrossSection(ctx, -halfSpan, gy, halfSpan, gy, Math.max(4, dw * (0.022 + e.sawProgress * 0.034)));
+  }
+
+  // Per-Pellet Shotgun Wound Holes!
+  for (const bh of e.bulletHoles) {
+    const bx = (bh.u - 0.5) * dw, by = (bh.v - 0.5) * dh, br = Math.max(2.5, bh.r * dw);
+    ctx.fillStyle = '#240102';
+    ctx.beginPath(); ctx.arc(bx, by, br * 1.15, 0, TAU); ctx.fill();
+    ctx.fillStyle = '#a80c10';
+    ctx.beginPath(); ctx.arc(bx, by, br * 0.65, 0, TAU); ctx.fill();
+  }
+
+  // Warm Muzzle-Flash Light Illuminating Enemy on Shotgun Blast!
+  if (e.muzzleLit > 0.02) {
+    const mg = ctx.createRadialGradient(0, -dh * 0.05, 4, 0, -dh * 0.05, dw * 0.55);
+    mg.addColorStop(0, 'rgba(255, 225, 165,' + (e.muzzleLit * 0.68).toFixed(2) + ')');
+    mg.addColorStop(0.5, 'rgba(255, 120, 40,' + (e.muzzleLit * 0.35).toFixed(2) + ')');
+    mg.addColorStop(1, 'rgba(255, 60, 10, 0)');
+    ctx.fillStyle = mg;
+    ctx.beginPath(); ctx.arc(0, -dh * 0.05, dw * 0.55, 0, TAU); ctx.fill();
+  }
+
+  // Soft radial crimson hit flash
   if (e.hurtFlash > 0) {
-    const hg = ctx.createRadialGradient(0, -r.h * 0.08, 4, 0, -r.h * 0.08, r.w * 0.42);
-    hg.addColorStop(0, 'rgba(255, 55, 35,' + (e.hurtFlash * 1.4).toFixed(2) + ')');
+    const hg = ctx.createRadialGradient(0, -dh * 0.08, 4, 0, -dh * 0.08, dw * 0.40);
+    hg.addColorStop(0, 'rgba(255, 50, 30,' + (e.hurtFlash * 1.3).toFixed(2) + ')');
     hg.addColorStop(1, 'rgba(255, 20, 10, 0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath(); ctx.arc(0, -r.h * 0.08, r.w * 0.42, 0, TAU); ctx.fill();
+    ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -dh * 0.08, dw * 0.40, 0, TAU); ctx.fill();
   }
 
-  // Dynamic Breakable Riot Shield overlay!
+  // Dynamic Breakable Riot Shield (bobs with guard's march!)
   if (e.shield > 0 && IMG.p_shield && IMG.p_shield.complete) {
-    const sw = r.w * (e.isBoss ? 0.48 : 0.62), sh = r.h * (e.isBoss ? 0.46 : 0.56);
-    ctx.drawImage(IMG.p_shield, -sw * (e.isBoss ? 0.86 : 0.52), -sh * 0.24, sw, sh);
-    // Shield damage cracks
+    const sw = dw * (e.isBoss ? 0.48 : 0.62), sh = dh * (e.isBoss ? 0.46 : 0.56);
+    ctx.drawImage(IMG.p_shield, -sw * (e.isBoss ? 0.86 : 0.52), -sh * 0.24 + sinP * 4 * U, sw, sh);
     const dmgPct = 1 - e.shield / e.maxShield;
-    if (dmgPct > 0.25) {
-      ctx.strokeStyle = 'rgba(255,240,200,' + (dmgPct * 0.75).toFixed(2) + ')';
-      ctx.lineWidth = 2 * U;
+    if (dmgPct > 0.2) {
+      ctx.strokeStyle = 'rgba(255,240,200,' + (dmgPct * 0.8).toFixed(2) + ')'; ctx.lineWidth = 2 * U;
       ctx.beginPath();
-      ctx.moveTo(-sw * 0.1, -sh * 0.1); ctx.lineTo(sw * 0.18, sh * 0.08);
-      ctx.moveTo(sw * 0.05, -sh * 0.2); ctx.lineTo(-sw * 0.16, sh * 0.14);
+      ctx.moveTo(-sw * 0.25, -sh * 0.05); ctx.lineTo(sw * 0.05, sh * 0.12);
+      ctx.moveTo(-sw * 0.10, -sh * 0.16); ctx.lineTo(-sw * 0.30, sh * 0.16);
       ctx.stroke();
     }
   }
 
-  // Attack Windup Red Danger Flash -> signals COUNTER-KILL window!
+  // Attack Windup Red Danger Cue
   if (e.state === 'windup') {
     const pulse = 0.5 + 0.5 * Math.sin(G.t * 32);
     ctx.strokeStyle = 'rgba(255, 45, 45,' + (0.65 + pulse * 0.35).toFixed(2) + ')';
     ctx.lineWidth = Math.max(3, 4.5 * U);
-    ctx.beginPath();
-    ctx.moveTo(-r.w * 0.42, -r.h * 0.05);
-    ctx.lineTo(r.w * 0.42, -r.h * 0.18);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-dw * 0.42, -dh * 0.05); ctx.lineTo(dw * 0.42, -dh * 0.18); ctx.stroke();
     ctx.font = '900 ' + Math.round(15 * U) + 'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff3838';
-    ctx.fillText('⚡ 滑斬反殺!', 0, -r.h * 0.54);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ff3838';
+    ctx.fillText('⚡ 滑斬反殺!', 0, -dh * 0.54);
   } else if (e.state === 'stagger' && e.isBoss && G.execPending > 0) {
-    // Boss Execution Target Slash Line!
     const pulse = 0.5 + 0.5 * Math.sin(G.t * 24);
     ctx.strokeStyle = 'rgba(255, 30, 30,' + (0.7 + pulse * 0.3).toFixed(2) + ')';
-    ctx.lineWidth = 5 * U;
-    ctx.setLineDash([10 * U, 6 * U]);
-    ctx.beginPath();
-    ctx.moveTo(-r.w * 0.5, -r.h * 0.15);
-    ctx.lineTo(r.w * 0.5, r.h * 0.15);
-    ctx.stroke();
+    ctx.lineWidth = 5 * U; ctx.setLineDash([10 * U, 6 * U]);
+    ctx.beginPath(); ctx.moveTo(-dw * 0.5, -dh * 0.15); ctx.lineTo(dw * 0.5, dh * 0.15); ctx.stroke();
     ctx.setLineDash([]);
     ctx.font = '900 ' + Math.round(18 * U) + 'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ff3333';
-    ctx.fillText('處決! 連斬 ' + G.execPending + ' 刀', 0, -r.h * 0.55);
+    ctx.textAlign = 'center'; ctx.fillStyle = '#ff3333';
+    ctx.fillText('處決! 連斬 ' + G.execPending + ' 刀', 0, -dh * 0.55);
   }
 
-  // Compact overhead HP bar for damaged non-boss enemies
+  // Overhead HP bar
   if (!e.isBoss && (e.hp < e.maxHp || e.shield > 0 || e.armor > 0) && e.z < 11) {
-    const bw = clamp(r.w * 0.55, 34 * U, 84 * U), bh = 5 * U;
-    const by = -r.h * 0.52 - 6 * U;
-    ctx.fillStyle = 'rgba(0,0,0,0.68)';
-    ctx.fillRect(-bw * 0.5, by, bw, bh);
-    ctx.fillStyle = '#c81919';
-    ctx.fillRect(-bw * 0.5, by, bw * clamp(e.hp / e.maxHp, 0, 1), bh);
-    if (e.shield > 0) {
-      ctx.fillStyle = '#6ec1ff';
-      ctx.fillRect(-bw * 0.5, by - 4 * U, bw * clamp(e.shield / e.maxShield, 0, 1), 3 * U);
-    }
+    const bw = clamp(dw * 0.55, 34 * U, 84 * U), bh = 5 * U;
+    const by = -dh * 0.52 - 6 * U;
+    ctx.fillStyle = 'rgba(0,0,0,0.68)'; ctx.fillRect(-bw * 0.5, by, bw, bh);
+    ctx.fillStyle = '#c81919'; ctx.fillRect(-bw * 0.5, by, bw * clamp(e.hp / e.maxHp, 0, 1), bh);
+    if (e.shield > 0) { ctx.fillStyle = '#6ec1ff'; ctx.fillRect(-bw * 0.5, by - 4 * U, bw * clamp(e.shield / e.maxShield, 0, 1), 3 * U); }
   }
 
   ctx.restore();
@@ -2008,61 +1987,60 @@ function drawEnemy(e) {
 function drawProjectiles() {
   for (const pr of G.projectiles) {
     const sc = clamp(2.6 / Math.max(1.0, pr.z), 0.3, 2.2) * U;
-    ctx.save();
-    ctx.translate(pr.sx, pr.sy);
-    ctx.rotate(pr.rot);
-    // Spinning rusted iron shiv with danger red trail glow
-    ctx.shadowColor = '#ff3322';
-    ctx.shadowBlur = 12 * sc;
+    ctx.save(); ctx.translate(pr.sx, pr.sy); ctx.rotate(pr.rot);
+    ctx.shadowColor = '#ff3322'; ctx.shadowBlur = 12 * sc;
     ctx.fillStyle = '#d4d0c8';
-    ctx.beginPath();
-    ctx.moveTo(-22 * sc, 0); ctx.lineTo(18 * sc, -5 * sc); ctx.lineTo(28 * sc, 0); ctx.lineTo(18 * sc, 5 * sc);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#7a1210';
-    ctx.fillRect(-24 * sc, -3.5 * sc, 14 * sc, 7 * sc);
+    ctx.beginPath(); ctx.moveTo(-22 * sc, 0); ctx.lineTo(18 * sc, -5 * sc); ctx.lineTo(28 * sc, 0); ctx.lineTo(18 * sc, 5 * sc); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#7a1210'; ctx.fillRect(-24 * sc, -3.5 * sc, 14 * sc, 7 * sc);
+    ctx.restore();
+  }
+}
+
+function drawTracers() {
+  for (const tr of G.tracers) {
+    const a = 1 - tr.t / tr.life;
+    ctx.save();
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = tr.shield ? '#ffe484' : (tr.hit ? '#ffb86c' : '#d8d0c0');
+    ctx.lineWidth = (tr.hit ? 3.0 : 1.8) * U * a;
+    ctx.beginPath(); ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2); ctx.stroke();
+    // Impact flash dot right at pellet hit point!
+    if (tr.t < 0.05) {
+      ctx.fillStyle = tr.shield ? '#fff6c2' : (tr.hit ? '#ff5522' : '#e0d8cc');
+      ctx.beginPath(); ctx.arc(tr.x2, tr.y2, (tr.hit ? 8 : 5) * U * a, 0, TAU); ctx.fill();
+    }
     ctx.restore();
   }
 }
 
 function drawParticlesAndGibs() {
-  // Blood mist & droplets & sparks
   for (const p of G.particles) {
     const a = 1 - p.t / p.life;
     ctx.save();
-    ctx.globalAlpha = p.kind === 'mist' ? a * 0.42 : a;
-    if (p.kind === 'mist') {
-      const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, p.r * (1 + p.t * 1.4));
-      g.addColorStop(0, 'rgba(130, 8, 10, 0.75)');
-      g.addColorStop(1, 'rgba(60, 2, 4, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r * (1 + p.t * 1.4), 0, TAU); ctx.fill();
+    ctx.globalAlpha = (p.kind === 'mist' || p.kind === 'smoke') ? a * 0.44 : a;
+    if (p.kind === 'mist' || p.kind === 'smoke') {
+      const rr = p.r * (1 + p.t * 1.4);
+      const g = ctx.createRadialGradient(p.x, p.y, 1, p.x, p.y, rr);
+      if (p.kind === 'smoke') { g.addColorStop(0, 'rgba(200, 195, 185, 0.55)'); g.addColorStop(1, 'rgba(90, 88, 85, 0)'); }
+      else { g.addColorStop(0, 'rgba(130, 8, 10, 0.78)'); g.addColorStop(1, 'rgba(60, 2, 4, 0)'); }
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, rr, 0, TAU); ctx.fill();
     } else if (p.kind === 'spark') {
-      ctx.strokeStyle = p.col;
-      ctx.lineWidth = p.r;
+      ctx.strokeStyle = p.col; ctx.lineWidth = p.r;
       ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x - p.vx * 0.025, p.y - p.vy * 0.025); ctx.stroke();
     } else {
-      ctx.fillStyle = p.col;
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
+      ctx.fillStyle = p.col; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
-  // Gibs (flesh chunks & ivory bone shards)
   for (const gb of G.gibs) {
     const a = clamp(1 - Math.max(0, gb.t - (gb.life - 0.35)) / 0.35, 0, 1);
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.translate(gb.x, gb.y);
-    ctx.rotate(gb.rot);
+    ctx.save(); ctx.globalAlpha = a; ctx.translate(gb.x, gb.y); ctx.rotate(gb.rot);
     if (gb.isBone) {
-      ctx.fillStyle = '#e6dac2';
-      ctx.fillRect(-gb.w * 0.5, -gb.h * 0.5, gb.w, gb.h);
-      ctx.fillStyle = '#991012';
-      ctx.fillRect(gb.w * 0.15, -gb.h * 0.5, gb.w * 0.35, gb.h);
+      ctx.fillStyle = '#e6dac2'; ctx.fillRect(-gb.w * 0.5, -gb.h * 0.5, gb.w, gb.h);
+      ctx.fillStyle = '#991012'; ctx.fillRect(gb.w * 0.15, -gb.h * 0.5, gb.w * 0.35, gb.h);
     } else {
-      ctx.fillStyle = '#5a0507';
-      ctx.beginPath(); ctx.ellipse(0, 0, gb.w * 0.5, gb.h * 0.5, 0, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#a80c10';
-      ctx.beginPath(); ctx.ellipse(-gb.w * 0.12, -gb.h * 0.1, gb.w * 0.25, gb.h * 0.22, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#5a0507'; ctx.beginPath(); ctx.ellipse(0, 0, gb.w * 0.5, gb.h * 0.5, 0, 0, TAU); ctx.fill();
+      ctx.fillStyle = '#a80c10'; ctx.beginPath(); ctx.ellipse(-gb.w * 0.12, -gb.h * 0.1, gb.w * 0.25, gb.h * 0.22, 0, 0, TAU); ctx.fill();
     }
     ctx.restore();
   }
@@ -2071,16 +2049,11 @@ function drawParticlesAndGibs() {
 function drawSlashTrails() {
   for (const tr of G.slashTrails) {
     const a = 1 - tr.t / tr.life;
-    ctx.save();
-    ctx.globalAlpha = a;
-    ctx.lineCap = 'round';
-    // Outer crimson glow
+    ctx.save(); ctx.globalAlpha = a; ctx.lineCap = 'round';
     ctx.strokeStyle = tr.hit ? 'rgba(255, 25, 25, 0.85)' : 'rgba(220, 230, 240, 0.55)';
     ctx.lineWidth = (tr.hit ? 14 : 7) * U * a;
     ctx.beginPath(); ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2); ctx.stroke();
-    // Razor steel core
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = (tr.hit ? 4.5 : 2.5) * U * a;
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = (tr.hit ? 4.5 : 2.5) * U * a;
     ctx.beginPath(); ctx.moveTo(tr.x1, tr.y1); ctx.lineTo(tr.x2, tr.y2); ctx.stroke();
     ctx.restore();
   }
@@ -2091,44 +2064,51 @@ function drawWeapon() {
   const im = IMG[key];
   if (!im || !im.complete || !im.width) return;
 
-  const targetH = H * (PORT ? 0.25 : 0.41);
+  const targetH = H * (PORT ? 0.26 : 0.42);
   const sc = targetH / im.height;
   const dw = im.width * sc, dh = im.height * sc;
 
-  // Position anchored to bottom-right, staying clear of the combat buttons
-  let x = W * (PORT ? 0.26 : 0.56) + Math.sin(G.walkBob * 0.5) * 8 * U;
-  let y = H - dh * 0.86 + Math.abs(Math.cos(G.walkBob * 0.5)) * 7 * U;
+  let x = W * (PORT ? 0.26 : 0.56) + Math.sin(G.walkBob * 0.5) * 7 * U;
+  let y = H - dh * 0.86 + Math.abs(Math.cos(G.walkBob * 0.5)) * 6 * U;
   let rot = 0;
 
   if (G.weapon === 'machete' && G.wepAnim > 0) {
     const s = Math.sin(G.wepAnim * Math.PI);
-    x -= s * 150 * U * G.wepSlashDir;
-    y -= s * 70 * U;
-    rot = -s * 0.85 * G.wepSlashDir;
-  } else if (G.weapon === 'shotgun' && G.wepRecoil > 0) {
-    x += G.wepRecoil * 48 * U;
-    y += G.wepRecoil * 56 * U;
-    rot = G.wepRecoil * 0.36;
-  } else if (G.weapon === 'chainsaw' && G.sawActive) {
-    x -= 45 * U + rnd(-6, 6) * U;
-    y -= 28 * U + rnd(-6, 6) * U;
-    rot = -0.10 + rnd(-0.03, 0.03);
+    x -= s * 150 * U * G.wepSlashDir; y -= s * 70 * U; rot = -s * 0.85 * G.wepSlashDir;
+  } else if (G.weapon === 'shotgun') {
+    // Angle shotgun subtly toward aim reticle!
+    const aimDx = (G.aimX - W * 0.5) / W;
+    x += aimDx * 60 * U + G.wepRecoil * 52 * U;
+    y += G.wepRecoil * 62 * U;
+    rot = aimDx * 0.22 + G.wepRecoil * 0.38;
+  } else if (G.weapon === 'chainsaw') {
+    // THRUST CHAINSAW FORWARD SO ITS SPINNING TIP PHYSICALLY BURIES INTO (G.sawContactX, G.sawContactY)!
+    const reach = G.sawReach;
+    if (reach > 0.01 && G.sawGrinding) {
+      // Tip of w_chainsaw sprite is around normalized (0.08, 0.22) of sprite box
+      const desiredX = G.sawContactX - dw * 0.14;
+      const desiredY = G.sawContactY - dh * 0.24;
+      x = lerp(x, desiredX, reach * 0.88) + rnd(-7, 7) * U;
+      y = lerp(y, desiredY, reach * 0.88) + rnd(-7, 7) * U;
+      rot = lerp(0, -0.06 + rnd(-0.04, 0.04), reach);
+    } else if (G.sawActive) {
+      x -= 45 * U + rnd(-5, 5) * U; y -= 26 * U + rnd(-5, 5) * U; rot = -0.08 + rnd(-0.025, 0.025);
+    }
   }
 
-  // Muzzle flash behind shotgun barrel
+  // Shotgun muzzle flash
   if (G.weapon === 'shotgun' && G.muzzleFlash > 0) {
     ctx.save();
-    const fx = x + dw * 0.14, fy = y + dh * 0.18;
-    const gr = ctx.createRadialGradient(fx, fy, 4, fx, fy, 175 * U * G.muzzleFlash);
-    gr.addColorStop(0, 'rgba(255, 250, 210, 0.96)');
-    gr.addColorStop(0.35, 'rgba(255, 140, 35, 0.72)');
+    const fx = x + dw * 0.12, fy = y + dh * 0.16;
+    const gr = ctx.createRadialGradient(fx, fy, 4, fx, fy, 185 * U * G.muzzleFlash);
+    gr.addColorStop(0, 'rgba(255, 252, 220, 0.98)');
+    gr.addColorStop(0.35, 'rgba(255, 145, 35, 0.78)');
     gr.addColorStop(1, 'rgba(255, 50, 0, 0)');
-    ctx.fillStyle = gr;
-    ctx.beginPath(); ctx.arc(fx, fy, 175 * U * G.muzzleFlash, 0, TAU); ctx.fill();
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(fx, fy, 185 * U * G.muzzleFlash, 0, TAU); ctx.fill();
     ctx.restore();
   }
 
-  // Progressive blood coating via offscreen buffer clipped strictly to weapon alpha!
+  // Progressive blood coating clipped strictly to weapon alpha
   const bw = Math.round(dw), bh = Math.round(dh);
   if (wepBuf.width !== bw || wepBuf.height !== bh) { wepBuf.width = bw; wepBuf.height = bh; }
   wepCtx.clearRect(0, 0, bw, bh);
@@ -2137,11 +2117,10 @@ function drawWeapon() {
     wepCtx.save();
     wepCtx.globalCompositeOperation = 'source-atop';
     const bg = wepCtx.createLinearGradient(0, 0, bw * 0.75, bh * 0.75);
-    bg.addColorStop(0, 'rgba(135, 6, 8,' + (G.weaponBlood * 0.68).toFixed(2) + ')');
+    bg.addColorStop(0, 'rgba(140, 6, 8,' + (G.weaponBlood * 0.70).toFixed(2) + ')');
     bg.addColorStop(0.65, 'rgba(70, 2, 4,' + (G.weaponBlood * 0.35).toFixed(2) + ')');
     bg.addColorStop(1, 'rgba(40, 0, 0, 0)');
-    wepCtx.fillStyle = bg;
-    wepCtx.fillRect(0, 0, bw, bh);
+    wepCtx.fillStyle = bg; wepCtx.fillRect(0, 0, bw, bh);
     wepCtx.restore();
   }
 
@@ -2152,74 +2131,78 @@ function drawWeapon() {
   ctx.restore();
 }
 
+function drawReticleAndHitMarker() {
+  const ax = G.aimX, ay = G.aimY;
+  const r = clamp(Math.min(W, H) * 0.055, 22, 38);
+  ctx.save();
+  // Subtle tactical buckshot spread reticle
+  ctx.strokeStyle = 'rgba(255, 220, 200, 0.38)';
+  ctx.lineWidth = 1.6 * U;
+  ctx.beginPath(); ctx.arc(ax, ay, r, 0, TAU); ctx.stroke();
+  ctx.fillStyle = 'rgba(255, 65, 55, 0.75)';
+  ctx.beginPath(); ctx.arc(ax, ay, 2.6 * U, 0, TAU); ctx.fill();
+
+  // Crisp X Hit-Marker feedback!
+  if (G.hitMarker.t > 0) {
+    const a = clamp(G.hitMarker.t / 0.2, 0, 1);
+    const hx = G.hitMarker.x, hy = G.hitMarker.y;
+    const sz = (G.hitMarker.crit ? 18 : 13) * U;
+    ctx.globalAlpha = a;
+    ctx.strokeStyle = G.hitMarker.col;
+    ctx.lineWidth = (G.hitMarker.crit ? 3.8 : 2.6) * U;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(hx - sz, hy - sz); ctx.lineTo(hx - sz * 0.35, hy - sz * 0.35);
+    ctx.moveTo(hx + sz, hy - sz); ctx.lineTo(hx + sz * 0.35, hy - sz * 0.35);
+    ctx.moveTo(hx - sz, hy + sz); ctx.lineTo(hx - sz * 0.35, hy + sz * 0.35);
+    ctx.moveTo(hx + sz, hy + sz); ctx.lineTo(hx + sz * 0.35, hy + sz * 0.35);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
 function drawLensBlood() {
-  // Offscreen static glossy splats
   ctx.save();
   ctx.drawImage(lensCanvas, 0, 0, W, H);
-  // Live dripping rivulets
   for (const b of G.lensBlobs) {
-    const fade = clamp(1 - Math.max(0, b.t - (b.life - 2.0)) / 2.0, 0, 1);
-    const a = b.alpha * fade;
+    const a = b.alpha * clamp(1 - Math.max(0, b.t - (b.life - 2.0)) / 2.0, 0, 1);
     if (a <= 0.02) continue;
     const tipY = b.y + b.drip;
     const w = Math.max(3.0, b.r * 0.52 * (1 - Math.min(0.5, b.drip / (H * 0.85))));
     ctx.globalAlpha = a;
-    ctx.strokeStyle = 'rgba(92, 4, 6, 0.88)';
-    ctx.lineWidth = w;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(b.x, b.y);
+    ctx.strokeStyle = 'rgba(92, 4, 6, 0.88)'; ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(b.x, b.y);
     ctx.quadraticCurveTo(b.x + Math.sin(b.wob + b.drip * 0.02) * 3, b.y + b.drip * 0.5, b.x, tipY);
     ctx.stroke();
-    // Bulbous glossy drop at tip
-    ctx.fillStyle = 'rgba(128, 6, 9, 0.92)';
-    ctx.beginPath(); ctx.ellipse(b.x, tipY, w * 0.65, w * 0.92, 0, 0, TAU); ctx.fill();
-    ctx.fillStyle = 'rgba(255, 190, 190, 0.34)';
-    ctx.beginPath(); ctx.arc(b.x - w * 0.2, tipY - w * 0.22, w * 0.22, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(128, 6, 9, 0.92)'; ctx.beginPath(); ctx.ellipse(b.x, tipY, w * 0.65, w * 0.92, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 190, 190, 0.34)'; ctx.beginPath(); ctx.arc(b.x - w * 0.2, tipY - w * 0.22, w * 0.22, 0, TAU); ctx.fill();
   }
   ctx.restore();
 }
 
 function drawScreenFX() {
-  // Low HP pulsing red heartbeat vignette
   const lowHp = G.hp < 35 ? (1 - G.hp / 35) * (0.35 + 0.15 * Math.sin(G.t * 8)) : 0;
   const redA = Math.max(lowHp, G.redFlash * 0.55);
   if (redA > 0.01) {
     const g = ctx.createRadialGradient(W * 0.5, H * 0.5, Math.min(W, H) * 0.25, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
-    g.addColorStop(0, 'rgba(160, 0, 0, 0)');
-    g.addColorStop(1, 'rgba(170, 5, 8,' + clamp(redA, 0, 0.82).toFixed(2) + ')');
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, W, H);
+    g.addColorStop(0, 'rgba(160, 0, 0, 0)'); g.addColorStop(1, 'rgba(170, 5, 8,' + clamp(redA, 0, 0.82).toFixed(2) + ')');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   }
-  if (G.whiteFlash > 0.01) {
-    ctx.fillStyle = 'rgba(255, 240, 225,' + (G.whiteFlash * 0.55).toFixed(2) + ')';
-    ctx.fillRect(0, 0, W, H);
-  }
-  if (G.slowmo > 0) {
-    ctx.strokeStyle = 'rgba(255, 40, 40, 0.45)';
-    ctx.lineWidth = 8 * U;
-    ctx.strokeRect(0, 0, W, H);
-  }
-  if (G.wipeFlash > 0) {
-    ctx.fillStyle = 'rgba(210, 235, 255,' + (G.wipeFlash * 0.25).toFixed(2) + ')';
-    ctx.fillRect(0, 0, W, H);
-  }
+  if (G.whiteFlash > 0.01) { ctx.fillStyle = 'rgba(255, 240, 225,' + (G.whiteFlash * 0.55).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
+  if (G.slowmo > 0) { ctx.strokeStyle = 'rgba(255, 40, 40, 0.45)'; ctx.lineWidth = 8 * U; ctx.strokeRect(0, 0, W, H); }
+  if (G.wipeFlash > 0) { ctx.fillStyle = 'rgba(210, 235, 255,' + (G.wipeFlash * 0.25).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
 }
 
 function drawFloaters() {
   for (const fl of G.floaters) {
     const a = clamp(1 - Math.max(0, fl.t - (fl.life - 0.35)) / 0.35, 0, 1);
     const pop = fl.t < 0.1 ? lerp(1.35, 1.0, fl.t / 0.1) : 1.0;
-    ctx.save();
-    ctx.globalAlpha = a;
+    ctx.save(); ctx.globalAlpha = a;
     ctx.font = '900 ' + Math.round(22 * U * fl.size * pop) + 'px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.lineWidth = 4.5 * U;
-    ctx.strokeStyle = 'rgba(0,0,0,0.92)';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.lineWidth = 4.5 * U; ctx.strokeStyle = 'rgba(0,0,0,0.92)';
     ctx.strokeText(fl.text, fl.x, fl.y);
-    ctx.fillStyle = fl.col;
-    ctx.fillText(fl.text, fl.x, fl.y);
+    ctx.fillStyle = fl.col; ctx.fillText(fl.text, fl.x, fl.y);
     ctx.restore();
   }
 }
@@ -2229,112 +2212,69 @@ function drawHUD() {
   const pad = 12;
   const sec = SECTORS[G.sector] || SECTORS[0];
 
-  // Top-Left: HP Bar & Sector / Wave
-  const hpW = clamp(W * (PORT ? 0.38 : 0.22), 120, 230);
-  const hpH = 14 * U;
-  ctx.fillStyle = 'rgba(8, 6, 6, 0.78)';
-  ctx.fillRect(pad, pad, hpW + 10, hpH + 28 * U);
-  ctx.strokeStyle = 'rgba(180, 35, 35, 0.55)';
-  ctx.lineWidth = 1.2;
-  ctx.strokeRect(pad, pad, hpW + 10, hpH + 28 * U);
-
-  ctx.fillStyle = '#240808';
-  ctx.fillRect(pad + 5, pad + 5, hpW, hpH);
+  const hpW = clamp(W * (PORT ? 0.38 : 0.22), 120, 230), hpH = 14 * U;
+  ctx.fillStyle = 'rgba(8, 6, 6, 0.78)'; ctx.fillRect(pad, pad, hpW + 10, hpH + 28 * U);
+  ctx.strokeStyle = 'rgba(180, 35, 35, 0.55)'; ctx.lineWidth = 1.2; ctx.strokeRect(pad, pad, hpW + 10, hpH + 28 * U);
+  ctx.fillStyle = '#240808'; ctx.fillRect(pad + 5, pad + 5, hpW, hpH);
   const hpPct = clamp(G.hp / G.maxHp, 0, 1);
-  ctx.fillStyle = hpPct > 0.35 ? '#c61c1c' : '#ff3b3b';
-  ctx.fillRect(pad + 5, pad + 5, hpW * hpPct, hpH);
-  ctx.font = '800 ' + Math.round(11 * U) + 'px sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff';
-  ctx.fillText('HP ' + Math.ceil(G.hp) + '/' + G.maxHp, pad + 9, pad + 5 + hpH * 0.5);
-
-  ctx.font = '700 ' + Math.round(11 * U) + 'px sans-serif';
-  ctx.fillStyle = '#d4c5b8';
+  ctx.fillStyle = hpPct > 0.35 ? '#c61c1c' : '#ff3b3b'; ctx.fillRect(pad + 5, pad + 5, hpW * hpPct, hpH);
+  ctx.font = '800 ' + Math.round(11 * U) + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff'; ctx.fillText('HP ' + Math.ceil(G.hp) + '/' + G.maxHp, pad + 9, pad + 5 + hpH * 0.5);
+  ctx.font = '700 ' + Math.round(11 * U) + 'px sans-serif'; ctx.fillStyle = '#d4c5b8';
   ctx.fillText(sec.name + ' · 波次 ' + (G.waveIdx + 1) + '/' + sec.waves.length, pad + 5, pad + hpH + 17 * U);
 
-  // Top-Right: Mute, Wipe Lens, Score & Combo
   drawSmallBtn(BTN_MUTE, AU.isMuted() ? '靜音' : '音效', false);
   drawSmallBtn(BTN_WIPE, '抹拭鏡頭', G.lensCoverage > 0.35);
 
-  ctx.save();
-  ctx.textAlign = 'right'; ctx.textBaseline = 'top';
-  ctx.font = '900 ' + Math.round(16 * U) + 'px sans-serif';
-  ctx.fillStyle = '#f5eadf';
+  ctx.save(); ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+  ctx.font = '900 ' + Math.round(16 * U) + 'px sans-serif'; ctx.fillStyle = '#f5eadf';
   ctx.fillText(G.score.toLocaleString() + ' 分', W - pad, BTN_MUTE.y + BTN_MUTE.h + 6);
   if (G.combo >= 2) {
     const rk = getRank(G.score, G.maxCombo);
-    ctx.font = '900 ' + Math.round(14 * U) + 'px sans-serif';
-    ctx.fillStyle = rk.col;
+    ctx.font = '900 ' + Math.round(14 * U) + 'px sans-serif'; ctx.fillStyle = rk.col;
     ctx.fillText(G.combo + ' 連殺 · ' + rk.code, W - pad, BTN_MUTE.y + BTN_MUTE.h + 26 * U);
   }
   ctx.restore();
 
-  // Top-Center: PA Dark Humor Ticker (compact, never overlaps top-left/right)
   if (G.paTimer > 0 && G.paText) {
-    const pw = Math.min(W - 24, 520 * U);
-    const py = PORT ? (pad + hpH + 34 * U) : 12;
+    const pw = Math.min(W - 24, 520 * U), py = PORT ? (pad + hpH + 34 * U) : 12;
     ctx.save();
-    ctx.fillStyle = 'rgba(14, 8, 8, 0.84)';
-    ctx.fillRect((W - pw) * 0.5, py, pw, 24 * U);
-    ctx.strokeStyle = 'rgba(210, 50, 40, 0.55)';
-    ctx.strokeRect((W - pw) * 0.5, py, pw, 24 * U);
-    ctx.font = '700 ' + Math.round(11.5 * U) + 'px sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffd6b0';
-    ctx.fillText(G.paText, W * 0.5, py + 12 * U, pw - 16);
+    ctx.fillStyle = 'rgba(14, 8, 8, 0.84)'; ctx.fillRect((W - pw) * 0.5, py, pw, 24 * U);
+    ctx.strokeStyle = 'rgba(210, 50, 40, 0.55)'; ctx.strokeRect((W - pw) * 0.5, py, pw, 24 * U);
+    ctx.font = '700 ' + Math.round(11.5 * U) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffd6b0'; ctx.fillText(G.paText, W * 0.5, py + 12 * U, pw - 16);
     ctx.restore();
   }
 
-  // Boss Bar (when active)
   if (G.boss) {
-    const bw = Math.min(W * 0.62, 420 * U);
-    const bx = (W - bw) * 0.5;
-    const by = PORT ? (pad + hpH + 64 * U) : 44 * U;
+    const bw = Math.min(W * 0.62, 420 * U), bx = (W - bw) * 0.5, by = PORT ? (pad + hpH + 64 * U) : 44 * U;
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 4, 4, 0.85)';
-    ctx.fillRect(bx - 6, by - 4, bw + 12, 34 * U);
-    ctx.strokeStyle = '#ff3333';
-    ctx.strokeRect(bx - 6, by - 4, bw + 12, 34 * U);
-    ctx.font = '900 ' + Math.round(12 * U) + 'px sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-    ctx.fillStyle = '#ff6666';
-    ctx.fillText(G.boss.name, bx, by);
-    ctx.textAlign = 'right';
-    ctx.fillStyle = '#ffd27d';
+    ctx.fillStyle = 'rgba(10, 4, 4, 0.85)'; ctx.fillRect(bx - 6, by - 4, bw + 12, 34 * U);
+    ctx.strokeStyle = '#ff3333'; ctx.strokeRect(bx - 6, by - 4, bw + 12, 34 * U);
+    ctx.font = '900 ' + Math.round(12 * U) + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillStyle = '#ff6666'; ctx.fillText(G.boss.name, bx, by);
+    ctx.textAlign = 'right'; ctx.fillStyle = '#ffd27d';
     ctx.fillText('裝甲:' + G.boss.armor + (G.boss.shield > 0 ? ' · 盾:' + Math.round(G.boss.shield) : ''), bx + bw, by);
-    ctx.fillStyle = '#2a0606';
-    ctx.fillRect(bx, by + 16 * U, bw, 10 * U);
-    ctx.fillStyle = '#e01b1b';
-    ctx.fillRect(bx, by + 16 * U, bw * clamp(G.boss.hp / G.boss.maxHp, 0, 1), 10 * U);
+    ctx.fillStyle = '#2a0606'; ctx.fillRect(bx, by + 16 * U, bw, 10 * U);
+    ctx.fillStyle = '#e01b1b'; ctx.fillRect(bx, by + 16 * U, bw * clamp(G.boss.hp / G.boss.maxHp, 0, 1), 10 * U);
     ctx.restore();
   }
 
-  // Bottom-Left: Shotgun Shells & Chainsaw Fuel
   const blX = pad, blY = H - pad - 48 * U;
   ctx.save();
-  ctx.fillStyle = 'rgba(8, 6, 6, 0.78)';
-  ctx.fillRect(blX, blY, 152 * U, 48 * U);
-  ctx.strokeStyle = 'rgba(200, 160, 120, 0.35)';
-  ctx.strokeRect(blX, blY, 152 * U, 48 * U);
-  ctx.font = '800 ' + Math.round(11 * U) + 'px sans-serif';
-  ctx.textAlign = 'left'; ctx.textBaseline = 'top';
-  ctx.fillStyle = '#f0c878';
-  ctx.fillText('霰彈', blX + 7, blY + 6 * U);
+  ctx.fillStyle = 'rgba(8, 6, 6, 0.78)'; ctx.fillRect(blX, blY, 152 * U, 48 * U);
+  ctx.strokeStyle = 'rgba(200, 160, 120, 0.35)'; ctx.strokeRect(blX, blY, 152 * U, 48 * U);
+  ctx.font = '800 ' + Math.round(11 * U) + 'px sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+  ctx.fillStyle = '#f0c878'; ctx.fillText('霰彈', blX + 7, blY + 6 * U);
   for (let i = 0; i < G.maxShells; i++) {
-    ctx.fillStyle = i < G.shells ? '#e84828' : '#3a2c28';
-    ctx.fillRect(blX + 40 * U + i * 15 * U, blY + 5 * U, 10 * U, 13 * U);
-    ctx.fillStyle = i < G.shells ? '#ffd466' : '#554';
-    ctx.fillRect(blX + 40 * U + i * 15 * U, blY + 14 * U, 10 * U, 4 * U);
+    ctx.fillStyle = i < G.shells ? '#e84828' : '#3a2c28'; ctx.fillRect(blX + 40 * U + i * 15 * U, blY + 5 * U, 10 * U, 13 * U);
+    ctx.fillStyle = i < G.shells ? '#ffd466' : '#554'; ctx.fillRect(blX + 40 * U + i * 15 * U, blY + 14 * U, 10 * U, 4 * U);
   }
-  ctx.fillStyle = '#ff9848';
-  ctx.fillText('電鋸', blX + 7, blY + 28 * U);
-  ctx.fillStyle = '#261a14';
-  ctx.fillRect(blX + 40 * U, blY + 29 * U, 102 * U, 10 * U);
-  ctx.fillStyle = G.sawFuel > 20 ? '#ff7b24' : '#ff2e2e';
-  ctx.fillRect(blX + 40 * U, blY + 29 * U, 102 * U * (G.sawFuel / 100), 10 * U);
+  ctx.fillStyle = '#ff9848'; ctx.fillText('電鋸', blX + 7, blY + 28 * U);
+  ctx.fillStyle = '#261a14'; ctx.fillRect(blX + 40 * U, blY + 29 * U, 102 * U, 10 * U);
+  ctx.fillStyle = G.sawFuel > 20 ? '#ff7b24' : '#ff2e2e'; ctx.fillRect(blX + 40 * U, blY + 29 * U, 102 * U * (G.sawFuel / 100), 10 * U);
   ctx.restore();
 
-  // Bottom-Right: Tactile Combat Buttons (Shotgun TAP & Chainsaw HOLD)
   drawRoundBtn(BTN_SHOT, '霰彈', G.shells > 0 ? '點擊/空白' : '裝填中', G.shells > 0 ? '#b82818' : '#3a2a28', G.wepRecoil > 0.2);
   drawRoundBtn(BTN_SAW, '電鋸', '按住/右鍵', G.sawActive ? '#ff5500' : '#964212', G.sawActive);
 }
@@ -2343,164 +2283,112 @@ function drawSmallBtn(b, label, highlight) {
   ctx.save();
   ctx.fillStyle = highlight ? 'rgba(180, 24, 24, 0.9)' : 'rgba(14, 12, 12, 0.78)';
   ctx.fillRect(b.x, b.y, b.w, b.h);
-  ctx.strokeStyle = highlight ? '#ff8080' : 'rgba(200, 180, 160, 0.45)';
-  ctx.lineWidth = highlight ? 2 : 1;
+  ctx.strokeStyle = highlight ? '#ff8080' : 'rgba(200, 180, 160, 0.45)'; ctx.lineWidth = highlight ? 2 : 1;
   ctx.strokeRect(b.x, b.y, b.w, b.h);
-  ctx.font = '800 ' + Math.round(11 * U) + 'px sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#f5ece4';
-  ctx.fillText(label, b.x + b.w * 0.5, b.y + b.h * 0.5);
+  ctx.font = '800 ' + Math.round(11 * U) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#f5ece4'; ctx.fillText(label, b.x + b.w * 0.5, b.y + b.h * 0.5);
   ctx.restore();
 }
 
 function drawRoundBtn(b, title, sub, col, active) {
   ctx.save();
   ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, TAU);
-  ctx.fillStyle = active ? '#ff3818' : 'rgba(16, 10, 10, 0.82)';
-  ctx.fill();
-  ctx.lineWidth = active ? 4 : 2.5;
-  ctx.strokeStyle = col;
-  ctx.stroke();
-  ctx.font = '900 ' + Math.round(b.r * 0.36) + 'px sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillStyle = '#fff5eb';
-  ctx.fillText(title, b.x, b.y - b.r * 0.14);
-  ctx.font = '700 ' + Math.round(b.r * 0.21) + 'px sans-serif';
-  ctx.fillStyle = '#d8c4b4';
+  ctx.fillStyle = active ? '#ff3818' : 'rgba(16, 10, 10, 0.82)'; ctx.fill();
+  ctx.lineWidth = active ? 4 : 2.5; ctx.strokeStyle = col; ctx.stroke();
+  ctx.font = '900 ' + Math.round(b.r * 0.36) + 'px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#fff5eb'; ctx.fillText(title, b.x, b.y - b.r * 0.14);
+  ctx.font = '700 ' + Math.round(b.r * 0.21) + 'px sans-serif'; ctx.fillStyle = '#d8c4b4';
   ctx.fillText(sub, b.x, b.y + b.r * 0.28);
   ctx.restore();
 }
 
 function drawTitle() {
-  ctx.save();
-  ctx.fillStyle = 'rgba(4, 2, 2, 0.52)';
-  ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = 'rgba(4, 2, 2, 0.52)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-
   ctx.font = '900 ' + Math.round((PORT ? 34 : 50) * U) + 'px sans-serif';
   ctx.lineWidth = 6 * U; ctx.strokeStyle = '#180000';
   ctx.strokeText('近距離處決：血濺第七棟', W * 0.5, H * 0.30);
-  ctx.fillStyle = '#e82222';
-  ctx.fillText('近距離處決：血濺第七棟', W * 0.5, H * 0.30);
-
-  ctx.font = '700 ' + Math.round((PORT ? 14 : 18) * U) + 'px sans-serif';
-  ctx.fillStyle = '#e6d8cc';
-  ctx.fillText('滑動螢幕任意角度斬首・腰斬・斷腿  |  按住電鋸破盾  |  貼臉霰彈轟殺', W * 0.5, H * 0.41);
-
-  ctx.font = '600 ' + Math.round((PORT ? 12 : 14) * U) + 'px sans-serif';
-  ctx.fillStyle = '#b8a89a';
-  ctx.fillText('4 大寫實監獄血戰區域 · 雙頭目處決戰 · 戰利品武器改造', W * 0.5, H * 0.48);
-
-  // Start button
-  const bw = 240 * U, bh = 58 * U, bx = W * 0.5 - bw * 0.5, by = H * 0.62;
-  ctx.fillStyle = '#a81212';
-  ctx.fillRect(bx, by, bw, bh);
-  ctx.strokeStyle = '#ff6858'; ctx.lineWidth = 2.5;
-  ctx.strokeRect(bx, by, bw, bh);
-  ctx.font = '900 ' + Math.round(22 * U) + 'px sans-serif';
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#e82222'; ctx.fillText('近距離處決：血濺第七棟', W * 0.5, H * 0.30);
+  ctx.font = '700 ' + Math.round((PORT ? 14 : 18) * U) + 'px sans-serif'; ctx.fillStyle = '#e6d8cc';
+  ctx.fillText('滑動螢幕斬首・腰斬・斷腿  |  按住電鋸鋸開軀幹  |  瞄準霰彈貼臉轟殺', W * 0.5, H * 0.41);
+  const bw = 240 * U, bh = 58 * U, bx = W * 0.5 - bw * 0.5, by = H * 0.60;
+  ctx.fillStyle = '#a81212'; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#ff6858'; ctx.lineWidth = 2.5; ctx.strokeRect(bx, by, bw, bh);
+  ctx.font = '900 ' + Math.round(22 * U) + 'px sans-serif'; ctx.fillStyle = '#fff';
   ctx.fillText(ASSETS_READY ? '開始處決' : '載入血腥素材中...', W * 0.5, by + bh * 0.5);
   ctx.restore();
 }
 
 function drawSectorIntro() {
   const sec = SECTORS[G.sector];
-  ctx.save();
-  ctx.fillStyle = 'rgba(0,0,0,0.48)';
-  ctx.fillRect(0, H * 0.34, W, H * 0.28);
+  ctx.save(); ctx.fillStyle = 'rgba(0,0,0,0.48)'; ctx.fillRect(0, H * 0.34, W, H * 0.28);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '900 ' + Math.round(34 * U) + 'px sans-serif';
-  ctx.fillStyle = '#ff3838';
+  ctx.font = '900 ' + Math.round(34 * U) + 'px sans-serif'; ctx.fillStyle = '#ff3838';
   ctx.fillText(sec.name, W * 0.5, H * 0.44);
-  ctx.font = '700 ' + Math.round(16 * U) + 'px sans-serif';
-  ctx.fillStyle = '#e8ddd2';
+  ctx.font = '700 ' + Math.round(16 * U) + 'px sans-serif'; ctx.fillStyle = '#e8ddd2';
   ctx.fillText(sec.sub, W * 0.5, H * 0.54);
   ctx.restore();
 }
 
 function getUpgradeCardRects() {
-  const n = G.upgradeChoices.length || 3;
-  const rects = [];
+  const n = G.upgradeChoices.length || 3, rects = [];
   if (PORT) {
-    const cw = Math.min(W - 36, 330), ch = 96 * U, gap = 14 * U;
-    const startY = H * 0.28;
+    const cw = Math.min(W - 36, 330), ch = 96 * U, gap = 14 * U, startY = H * 0.28;
     for (let i = 0; i < n; i++) rects.push({ x: (W - cw) * 0.5, y: startY + i * (ch + gap), w: cw, h: ch });
   } else {
     const cw = Math.min(250 * U, (W - 80) / 3), ch = 190 * U, gap = 18 * U;
-    const totalW = n * cw + (n - 1) * gap;
-    const sx = (W - totalW) * 0.5, sy = H * 0.34;
+    const sx = (W - (n * cw + (n - 1) * gap)) * 0.5, sy = H * 0.34;
     for (let i = 0; i < n; i++) rects.push({ x: sx + i * (cw + gap), y: sy, w: cw, h: ch });
   }
   return rects;
 }
 
 function drawUpgradeOverlay() {
-  ctx.save();
-  ctx.fillStyle = 'rgba(4, 2, 2, 0.80)';
-  ctx.fillRect(0, 0, W, H);
+  ctx.save(); ctx.fillStyle = 'rgba(4, 2, 2, 0.80)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = '900 ' + Math.round(28 * U) + 'px sans-serif';
-  ctx.fillStyle = '#ff4444';
+  ctx.font = '900 ' + Math.round(28 * U) + 'px sans-serif'; ctx.fillStyle = '#ff4444';
   ctx.fillText('區域肅清！選擇一項血腥改裝', W * 0.5, H * 0.17);
-  ctx.font = '600 ' + Math.round(14 * U) + 'px sans-serif';
-  ctx.fillStyle = '#cfc2b6';
+  ctx.font = '600 ' + Math.round(14 * U) + 'px sans-serif'; ctx.fillStyle = '#cfc2b6';
   ctx.fillText('同時回復 +20 生命並補滿霰彈', W * 0.5, H * 0.23);
-
   const rects = getUpgradeCardRects();
   for (let i = 0; i < G.upgradeChoices.length; i++) {
     const u = G.upgradeChoices[i], rc = rects[i];
-    ctx.fillStyle = 'rgba(26, 12, 12, 0.94)';
-    ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
-    ctx.strokeStyle = '#c83228'; ctx.lineWidth = 2;
-    ctx.strokeRect(rc.x, rc.y, rc.w, rc.h);
-    ctx.font = '900 ' + Math.round(20 * U) + 'px sans-serif';
-    ctx.fillStyle = '#ffd080';
+    ctx.fillStyle = 'rgba(26, 12, 12, 0.94)'; ctx.fillRect(rc.x, rc.y, rc.w, rc.h);
+    ctx.strokeStyle = '#c83228'; ctx.lineWidth = 2; ctx.strokeRect(rc.x, rc.y, rc.w, rc.h);
+    ctx.font = '900 ' + Math.round(20 * U) + 'px sans-serif'; ctx.fillStyle = '#ffd080';
     ctx.fillText('[' + u.icon + '] ' + u.title, rc.x + rc.w * 0.5, rc.y + rc.h * 0.34);
-    ctx.font = '600 ' + Math.round(13 * U) + 'px sans-serif';
-    ctx.fillStyle = '#e8dfd6';
+    ctx.font = '600 ' + Math.round(13 * U) + 'px sans-serif'; ctx.fillStyle = '#e8dfd6';
     ctx.fillText(u.desc, rc.x + rc.w * 0.5, rc.y + rc.h * 0.68, rc.w - 20);
   }
   ctx.restore();
 }
 
 function drawEndScreen() {
-  const win = G.mode === 'win';
-  const rk = getRank(G.score, G.maxCombo);
-  ctx.save();
-  ctx.fillStyle = 'rgba(6, 2, 2, 0.84)';
-  ctx.fillRect(0, 0, W, H);
+  const win = G.mode === 'win', rk = getRank(G.score, G.maxCombo);
+  ctx.save(); ctx.fillStyle = 'rgba(6, 2, 2, 0.84)'; ctx.fillRect(0, 0, W, H);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-
   ctx.font = '900 ' + Math.round((PORT ? 34 : 46) * U) + 'px sans-serif';
   ctx.fillStyle = win ? '#ff4433' : '#c81c1c';
   ctx.fillText(win ? '第七棟全區屠殺通關！' : '你被分屍了', W * 0.5, H * 0.18);
-
-  ctx.font = '900 ' + Math.round(30 * U) + 'px sans-serif';
-  ctx.fillStyle = rk.col;
+  ctx.font = '900 ' + Math.round(30 * U) + 'px sans-serif'; ctx.fillStyle = rk.col;
   ctx.fillText('評級 ' + rk.code + ' · ' + rk.label, W * 0.5, H * 0.29);
-
   const lines = [
     '總分：' + G.score.toLocaleString() + '    最高連殺：' + G.maxCombo,
     '總擊殺：' + G.kills + '    斬首：' + G.stats.decap + '    腰斬：' + G.stats.bisect + '    斜切：' + G.stats.diag,
     '斷臂：' + G.stats.arm + '    斷腿：' + G.stats.leg + '    反殺處決：' + G.stats.counter,
     '霰彈轟殺：' + G.stats.shotgun + '    電鋸絞肉：' + G.stats.sawKills + '    鏡頭濺血：' + G.stats.lensSplats
   ];
-  ctx.font = '700 ' + Math.round((PORT ? 13 : 16) * U) + 'px sans-serif';
-  ctx.fillStyle = '#e8ddd2';
+  ctx.font = '700 ' + Math.round((PORT ? 13 : 16) * U) + 'px sans-serif'; ctx.fillStyle = '#e8ddd2';
   lines.forEach((ln, i) => ctx.fillText(ln, W * 0.5, H * 0.42 + i * 28 * U));
-
   const bw = 220 * U, bh = 54 * U, bx = W * 0.5 - bw * 0.5, by = H * 0.74;
-  ctx.fillStyle = '#a81212';
-  ctx.fillRect(bx, by, bw, bh);
-  ctx.strokeStyle = '#ff6858'; ctx.lineWidth = 2.5;
-  ctx.strokeRect(bx, by, bw, bh);
-  ctx.font = '900 ' + Math.round(20 * U) + 'px sans-serif';
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = '#a81212'; ctx.fillRect(bx, by, bw, bh);
+  ctx.strokeStyle = '#ff6858'; ctx.lineWidth = 2.5; ctx.strokeRect(bx, by, bw, bh);
+  ctx.font = '900 ' + Math.round(20 * U) + 'px sans-serif'; ctx.fillStyle = '#fff';
   ctx.fillText('再殺一輪', W * 0.5, by + bh * 0.5);
   ctx.restore();
 }
 
-// ---------- Input Handling (Multi-Touch & Desktop) ----------
+// ---------- Input Handling ----------
 const activeSwipes = new Map();
 let sawPointerId = null;
 
@@ -2513,43 +2401,31 @@ canvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   AU.init();
   const x = e.clientX, y = e.clientY;
-
-  if (G.mode === 'title') {
-    if (ASSETS_READY) startGame();
-    return;
-  }
-  if (G.mode === 'dead' || G.mode === 'win') {
-    startGame();
-    return;
-  }
+  if (G.mode === 'title') { if (ASSETS_READY) startGame(); return; }
+  if (G.mode === 'dead' || G.mode === 'win') { startGame(); return; }
   if (G.mode === 'upgrade') {
     const rects = getUpgradeCardRects();
-    for (let i = 0; i < rects.length; i++) {
-      if (hitRect(x, y, rects[i])) { pickUpgrade(i); return; }
-    }
+    for (let i = 0; i < rects.length; i++) if (hitRect(x, y, rects[i])) { pickUpgrade(i); return; }
     return;
   }
-
-  // Right mouse button = chainsaw
-  if (e.button === 2) {
-    G.sawActive = true; sawPointerId = e.pointerId;
-    return;
-  }
-
-  // HUD buttons
+  if (e.button === 2) { G.sawActive = true; sawPointerId = e.pointerId; return; }
   if (hitRect(x, y, BTN_MUTE)) { AU.setMuted(!AU.isMuted()); return; }
   if (hitRect(x, y, BTN_WIPE)) { wipeLens(); return; }
   if (hitCircle(x, y, BTN_SHOT)) { fireShotgun(); return; }
   if (hitCircle(x, y, BTN_SAW)) { G.sawActive = true; sawPointerId = e.pointerId; return; }
 
-  // Start swipe slash
+  // Update reticle aim to where user touches!
+  G.aimX = x; G.aimY = y; G.manualAimT = 2.5;
   activeSwipes.set(e.pointerId, { x0: x, y0: y, lx: x, ly: y, slashed: false });
 }, { passive: false });
 
 canvas.addEventListener('pointermove', e => {
+  const x = e.clientX, y = e.clientY;
+  if (e.pointerType === 'mouse' && G.mode === 'play') {
+    G.aimX = x; G.aimY = y; G.manualAimT = 2.0;
+  }
   const sw = activeSwipes.get(e.pointerId);
   if (!sw) return;
-  const x = e.clientX, y = e.clientY;
   const d = Math.hypot(x - sw.lx, y - sw.ly);
   if (d >= 52 * U) {
     performSlash(sw.lx, sw.ly, x, y);
@@ -2573,18 +2449,15 @@ canvas.addEventListener('pointercancel', endPointer);
 
 window.addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); if (G.mode === 'title') startGame(); else fireShotgun(); }
-  else if (e.code === 'KeyC' || e.code === 'KeyE') { G.sawActive = true; }
-  else if (e.code === 'KeyR' || e.code === 'KeyW') { wipeLens(); }
-  else if (e.code === 'KeyM') { AU.setMuted(!AU.isMuted()); }
+  else if (e.code === 'KeyC' || e.code === 'KeyE') G.sawActive = true;
+  else if (e.code === 'KeyR' || e.code === 'KeyW') wipeLens();
+  else if (e.code === 'KeyM') AU.setMuted(!AU.isMuted());
   else if (e.code === 'Digit1' && G.mode === 'upgrade') pickUpgrade(0);
   else if (e.code === 'Digit2' && G.mode === 'upgrade') pickUpgrade(1);
   else if (e.code === 'Digit3' && G.mode === 'upgrade') pickUpgrade(2);
 });
-window.addEventListener('keyup', e => {
-  if (e.code === 'KeyC' || e.code === 'KeyE') G.sawActive = false;
-});
+window.addEventListener('keyup', e => { if (e.code === 'KeyC' || e.code === 'KeyE') G.sawActive = false; });
 
-// ---------- Main RAF Loop ----------
 let lastT = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - lastT) / 1000);
@@ -2593,12 +2466,8 @@ function loop(now) {
   render();
   requestAnimationFrame(loop);
 }
+loadAssets(() => requestAnimationFrame(loop));
 
-loadAssets(() => {
-  requestAnimationFrame(loop);
-});
-
-// ---------- Verification Harness for Automated Testing ----------
 window.__FPS = {
   get G() { return G; },
   ready: () => ASSETS_READY,
@@ -2606,9 +2475,9 @@ window.__FPS = {
   pause: v => { G.paused = !!v; },
   step: (frames = 1) => { for (let i = 0; i < frames; i++) stepSim(1 / 60); render(); },
   mode: () => G.mode,
-  enemies: () => G.enemies.map(e => ({ id: e.id, type: e.type, z: e.z, hp: e.hp, shield: e.shield, armor: e.armor, state: e.state, crawling: e.crawling, ...projectEnemy(e) })),
+  enemies: () => G.enemies.map(e => ({ id: e.id, type: e.type, z: e.z, hp: e.hp, shield: e.shield, armor: e.armor, state: e.state, crawling: e.crawling, walkPhase: e.walkPhase, sawProgress: e.sawProgress, bulletHoles: e.bulletHoles.length, ...projectEnemy(e) })),
   slash: (x1, y1, x2, y2) => performSlash(x1, y1, x2, y2),
-  shotgun: () => fireShotgun(),
+  shotgun: (x, y) => fireShotgun(x ?? null, y ?? null),
   saw: v => { G.sawActive = !!v; },
   wipe: () => wipeLens(),
   pickUpgrade: i => pickUpgrade(i),
